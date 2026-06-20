@@ -1,0 +1,161 @@
+package main
+
+// THE BENCH — the unified console shell (P0). One CSS-grid "desk": a left RAIL of
+// modes, a center STAGE that swaps mode views, and a persistent bottom TRANSPORT
+// BAR carrying the live coordinate (selected matrix▸impl▸scenario) + relay state.
+// The existing Signal-Bench dashboard is mounted as the GRID mode (its own CSS +
+// data island + IIFE embedded as a fragment — no iframe), and the rail switches
+// modes with an instant CSS swap. This is the chassis the richer modes hang off.
+
+// shellPage is the console chassis. Tokens are filled by assembleShell with the
+// dashboard's own parts (CSS / data island / body / IIFE) so the GRID mode is the
+// real Signal-Bench dashboard against one shared DOM — no iframe.
+const shellPage = `<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE BENCH · Transit-WPT</title>
+__ISLAND__
+<style>__DASHCSS__</style>
+<style>__SHELLCSS__</style>
+</head><body>
+<div class="desk">
+  <nav class="rail" id="rail">__RAIL__</nav>
+  <main class="stage" id="stage">
+    <section class="benchmode active" data-mode="grid" id="m-grid">__DASHBODY__</section>
+    __MODES__
+  </main>
+  <footer class="transport">
+    <span class="tk">Signal</span>
+    <span class="coord" id="coord"><span class="cdim">no cell selected — click a verdict in the grid</span></span>
+    <span class="cverdict" id="cverdict"></span>
+    <span class="spacer"></span>
+    <span class="relay" id="relay"><i></i> Relay · Clean</span>
+    <span class="tk">·</span>
+    <span class="seed">Seed 0xC0FFEE</span>
+  </footer>
+</div>
+<script>__DASHSCRIPT__</script>
+<script>__SHELLJS__</script>
+</body></html>`
+
+// shellCSS is the desk layout + instrument chrome, layered AFTER the dashboard's
+// own CSS (so its :root tokens are in scope and our body/layout rules win).
+const shellCSS = `
+  html,body{height:100%;margin:0;overflow:hidden;}
+  body{padding-bottom:0 !important;}
+  .desk{display:grid;grid-template-columns:66px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 40px;
+        grid-template-areas:"rail stage" "transport transport";height:100vh;background:var(--bg);}
+  /* ── rail ── */
+  .rail{grid-area:rail;display:flex;flex-direction:column;gap:.15rem;padding:.7rem .3rem;
+        background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:1px solid var(--line);
+        box-shadow:inset -10px 0 16px -14px #000;z-index:5;}
+  .rail .brandmark{font-size:.5rem;letter-spacing:.16em;color:var(--phos-dim);text-align:center;margin-bottom:.6rem;line-height:1.3;}
+  .rail .rbtn{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.55rem .15rem;border:1px solid transparent;
+              color:var(--muted);cursor:pointer;font:inherit;background:none;border-radius:3px;transition:background .12s,color .12s,box-shadow .12s;}
+  .rail .rbtn .ic{font-size:1.15rem;line-height:1;}
+  .rail .rbtn .lb{font-size:.46rem;letter-spacing:.13em;text-transform:uppercase;}
+  .rail .rbtn:hover{color:var(--ink);background:rgba(255,255,255,.035);}
+  .rail .rbtn.on{color:var(--phos);background:rgba(47,224,138,.08);box-shadow:inset 2px 0 0 var(--phos),0 0 16px -7px var(--phos);}
+  .rail .rspacer{flex:1;}
+  /* ── stage ── */
+  .stage{grid-area:stage;overflow:auto;position:relative;}
+  .benchmode{display:none;}
+  .benchmode.active{display:block;}
+  .benchmode > .wrap{padding-top:1.6rem;}
+  /* ── transport bar ── */
+  .transport{grid-area:transport;display:flex;align-items:center;gap:1rem;padding:0 1.1rem;
+             background:linear-gradient(180deg,var(--panel),var(--bg2));border-top:1px solid var(--line);
+             box-shadow:0 -10px 20px -14px var(--phos),inset 0 1px 0 rgba(47,224,138,.06);
+             font-size:.62rem;letter-spacing:.1em;z-index:5;}
+  .transport .tk{color:var(--faint);text-transform:uppercase;letter-spacing:.26em;font-size:.54rem;}
+  .transport .coord{color:var(--ink2);font-variant-numeric:tabular-nums;}
+  .transport .coord .cdim{color:var(--faint);font-style:italic;}
+  .transport .coord .lib{color:var(--phos);text-shadow:0 0 10px rgba(47,224,138,.4);}
+  .transport .coord .scn{color:var(--cyan);}
+  .transport .coord .x{color:var(--faint);margin:0 .45em;}
+  .transport .cverdict{display:none;font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;
+                       padding:.16rem .5rem;border-radius:2px;border:1px solid currentColor;}
+  .transport .cverdict.show{display:inline-block;}
+  .transport .cverdict.c-pass{color:var(--phos);background:rgba(47,224,138,.08);}
+  .transport .cverdict.c-warn{color:var(--amber);background:rgba(241,165,47,.08);}
+  .transport .cverdict.c-fail{color:var(--red);background:rgba(255,79,79,.09);}
+  .transport .cverdict.c-unsup,.transport .cverdict.c-err{color:var(--muted);background:rgba(255,255,255,.04);}
+  .transport .spacer{flex:1;}
+  .transport .relay{display:inline-flex;align-items:center;gap:.5em;color:var(--muted);text-transform:uppercase;letter-spacing:.16em;}
+  .transport .relay i{width:8px;height:8px;border-radius:50%;background:var(--phos);box-shadow:0 0 9px var(--phos),0 0 2px var(--phos);}
+  .transport .relay.impaired i{background:var(--amber);box-shadow:0 0 9px var(--amber);animation:blink 1.6s steps(1) infinite;}
+  .transport .seed{color:var(--faint);letter-spacing:.16em;}
+  /* ── mode placeholders (richer modes land here next) ── */
+  .bmph{max-width:640px;margin:13vh auto 0;text-align:center;color:var(--muted);padding:2rem;}
+  .bmph .ic{font-size:2.6rem;color:var(--phos-dim);display:block;margin-bottom:1.1rem;filter:drop-shadow(0 0 12px rgba(47,224,138,.3));}
+  .bmph h2{color:var(--ink2);font-size:1.25rem;letter-spacing:.05em;margin:0 0 .7rem;}
+  .bmph p{font-size:.8rem;line-height:1.75;color:var(--muted);}
+  .bmph .soon{margin-top:1.4rem;font-size:.58rem;letter-spacing:.24em;text-transform:uppercase;color:var(--amber);
+              border:1px solid #5a4520;border-radius:2px;padding:.3rem .7rem;display:inline-block;background:rgba(241,165,47,.05);}
+`
+
+// shellRail is the mode rail. Each .rbtn carries data-mode; the GRID mode is the
+// live dashboard, the rest are staged for the next build phases.
+const shellRail = `
+  <div class="brandmark">THE<br>BENCH</div>
+  <button class="rbtn on" data-mode="grid"><span class="ic">▦</span><span class="lb">Grid</span></button>
+  <button class="rbtn" data-mode="cell"><span class="ic">◉</span><span class="lb">Cell</span></button>
+  <button class="rbtn" data-mode="live"><span class="ic">▶</span><span class="lb">Live</span></button>
+  <button class="rbtn" data-mode="theater"><span class="ic">◳</span><span class="lb">Theater</span></button>
+  <button class="rbtn" data-mode="compose"><span class="ic">✎</span><span class="lb">Compose</span></button>
+  <span class="rspacer"></span>
+  <button class="rbtn" data-mode="run"><span class="ic">⚡</span><span class="lb">Run</span></button>
+`
+
+// shellModes are the non-grid mode panels (placeholders for now; the spine flow
+// — cell inspector, live video tuning, resilience theater — fills these next).
+const shellModes = `
+  <section class="benchmode" data-mode="cell"><div class="bmph"><span class="ic">◉</span><h2>Cell Inspector</h2>
+    <p>Click any verdict cell in the GRID and its scope opens here — per-check verdicts, the delivered-% bootstrap-CI ribbon, the A/V-sync skew strip, the OWD relay-ledger decomposition, and the scrubbable "what survived" tape. From here you <b>arm this cell's exact scenario</b> onto a real relay.</p>
+    <span class="soon">wiring next · selection flows from the grid</span></div></section>
+  <section class="benchmode" data-mode="live"><div class="bmph"><span class="ic">▶</span><h2>Live · tune the signal</h2>
+    <p>The armed cell runs on a real impair relay; drag the loss / burst / delay faders and watch every readout respond — delivery, the A/V-skew gauge, and the actual glass-to-glass <b>video freezing and desyncing</b> — then snapshot the live stack back into a committable scenario.</p>
+    <span class="soon">folds in -moqlive + -player</span></div></section>
+  <section class="benchmode" data-mode="theater"><div class="bmph"><span class="ic">◳</span><h2>Resilience Theater</h2>
+    <p>The cross-protocol story as overlaid CI-banded resilience curves you scrub across severity: SRT/RIST ARQ rides out the burst while MoQ-over-QUIC HOL-collapses to <b>+104.7 s DESYNCED</b> — narrated, family-coloured, honest about the contribution-vs-downlink split.</p>
+    <span class="soon">promotes the cross-protocol panel</span></div></section>
+  <section class="benchmode" data-mode="compose"><div class="bmph"><span class="ic">✎</span><h2>Compose · author cold</h2>
+    <p>The Scenario Composer's per-packet decision strip from the <i>deterministic</i> engine — author an impairment cold, see the realized fate of every packet (forward height ∝ delay, red = drop, GE bursts as red clusters), then send it straight into the LIVE chain.</p>
+    <span class="soon">folds in -builder</span></div></section>
+`
+
+// shellJS wires the rail (instant CSS-swap mode switching, hash-routed) and the
+// transport-bar coordinate, which mirrors the dashboard's current selection.
+const shellJS = `
+(function(){
+  "use strict";
+  var rail=document.getElementById("rail"), coord=document.getElementById("coord"), relay=document.getElementById("relay");
+  function setMode(m){
+    if(!document.querySelector('.benchmode[data-mode="'+m+'"]')) m="grid";
+    document.querySelectorAll(".rbtn").forEach(function(b){ b.classList.toggle("on", b.dataset.mode===m); });
+    document.querySelectorAll(".benchmode").forEach(function(s){ s.classList.toggle("active", s.dataset.mode===m); });
+    if(location.hash.slice(1)!==m) history.replaceState(null,"","#"+m);
+  }
+  rail.addEventListener("click", function(e){ var b=e.target.closest(".rbtn"); if(b) setMode(b.dataset.mode); });
+  window.addEventListener("hashchange", function(){ setMode(location.hash.slice(1)||"grid"); });
+  setMode((location.hash||"#grid").slice(1)||"grid");
+
+  // Mirror the dashboard's selected cell into the transport-bar coordinate, and
+  // jump to the (future) Cell inspector on selection. The dashboard's showReadout
+  // writes a .ro-coord into #readout on every cell click.
+  var ro=document.getElementById("readout"), cverdict=document.getElementById("cverdict");
+  if(ro){
+    new MutationObserver(function(){
+      var c=ro.querySelector(".ro-coord"); if(!c) return;
+      var lib=c.querySelector(".lib"), scn=c.querySelector(".scn"), pill=ro.querySelector(".v-pill");
+      if(lib&&scn){
+        coord.innerHTML='<span class="lib">'+lib.textContent+'</span><span class="x">▸</span><span class="scn">'+scn.textContent+'</span>';
+        // the selected cell's rollup is a verdict CHIP on the coordinate — the relay
+        // LED stays a property of the LIVE relay (clean until a cell is armed in LIVE).
+        var m=pill?(pill.className.match(/c-\w+/)||[])[0]:"";
+        cverdict.className="cverdict show "+(m||"");
+        cverdict.textContent=pill?pill.textContent:"";
+      }
+    }).observe(ro,{childList:true,subtree:true});
+  }
+})();
+`

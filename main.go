@@ -327,6 +327,7 @@ func main() {
 	fecOut := flag.String("fec", "", "run the Impair/Transit-WPT RIST 2022-1 FEC matrix; write artifacts to this dir")
 	tier1Out := flag.String("rist-tier1", "", "run the Impair/Transit-WPT bit-deterministic RIST Tier-1 matrix; write artifacts to this dir")
 	dashOut := flag.String("dashboard", "", "aggregate the committed matrix.json artifacts into a unified Signal Bench dashboard.html in this dir")
+	consoleAddr := flag.String("console", "", "serve THE BENCH — the unified console (grid + cell + live + theater + compose + run as modes of one desk) on this address (e.g. :8200); reads/writes artifacts under -cockpit-data")
 	cockpitAddr := flag.String("cockpit", "", "serve the Signal Bench dashboard as a live cockpit (launch matrix runs from the browser) on this address (e.g. :8102); reads/writes artifacts under -cockpit-data")
 	cockpitData := flag.String("cockpit-data", "testdata", "artifact dir the cockpit reads matrices from and writes runs to")
 	builderAddr := flag.String("builder", "", "start the Scenario Composer authoring server on this address (e.g. :8099)")
@@ -439,6 +440,14 @@ func main() {
 	if *ristQoeOut != "" {
 		if err := runRistQoE(*ristQoeOut); err != nil {
 			fmt.Fprintln(os.Stderr, "ristqoe:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *consoleAddr != "" {
+		if err := runConsole(*consoleAddr, *cockpitData); err != nil {
+			fmt.Fprintln(os.Stderr, "console:", err)
 			os.Exit(1)
 		}
 		return
