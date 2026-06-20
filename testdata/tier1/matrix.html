@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impair/Transit-WPT — RIST Tier-1 (bit-deterministic)</title>
+<style>
+  :root {
+    --pass: #1b873f; --warn: #b8860b; --fail: #c1121f;
+    --unsupported: #6b7280; --error: #7a0d12; --none: #d1d5db;
+    --bg: #0f1115; --panel: #181b22; --ink: #e7e9ee; --muted: #9aa3b2;
+    --grid: #2a2f3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem;
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+  .generated { color: var(--muted); margin: 0 0 1.5rem; font-size: .85rem; }
+  .legend { display: flex; gap: .75rem; flex-wrap: wrap; margin: 0 0 1.5rem; }
+  .legend .chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--muted); }
+  .legend .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; max-width: 100%; }
+  th, td { border: 1px solid var(--grid); padding: 0; text-align: center; }
+  thead th {
+    background: var(--panel); color: var(--ink); padding: .6rem .8rem;
+    font-weight: 600; position: sticky; top: 0; z-index: 2;
+  }
+  thead th.corner { text-align: left; }
+  tbody th.scenario {
+    background: var(--panel); text-align: left; padding: .6rem .8rem;
+    font-weight: 600; white-space: nowrap; position: sticky; left: 0; z-index: 1;
+  }
+  td.cell { min-width: 120px; }
+  details { margin: 0; }
+  summary {
+    list-style: none; cursor: pointer; padding: .7rem .8rem;
+    font-weight: 700; letter-spacing: .02em; color: #fff;
+    display: block;
+  }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary { box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+  .v-pass        > summary, .swatch.v-pass        { background: var(--pass); }
+  .v-warn        > summary, .swatch.v-warn        { background: var(--warn); }
+  .v-fail        > summary, .swatch.v-fail        { background: var(--fail); }
+  .v-unsupported > summary, .swatch.v-unsupported { background: var(--unsupported); }
+  .v-error       > summary, .swatch.v-error       { background: var(--error); }
+  td.v-none { background: repeating-linear-gradient(45deg, transparent, transparent 6px, rgba(255,255,255,.04) 6px, rgba(255,255,255,.04) 12px); color: var(--muted); padding: .7rem .8rem; }
+  .detail { padding: .6rem .8rem; background: var(--panel); text-align: left; color: var(--ink); }
+  .detail ul { margin: 0; padding: 0; list-style: none; }
+  .detail li { padding: .15rem 0; display: flex; gap: .5rem; align-items: baseline; }
+  .badge { font-size: .65rem; font-weight: 700; padding: .1rem .35rem; border-radius: 3px; color: #fff; white-space: nowrap; }
+  .badge.v-pass { background: var(--pass); }
+  .badge.v-warn { background: var(--warn); }
+  .badge.v-fail { background: var(--fail); }
+  .badge.v-unsupported { background: var(--unsupported); }
+  .badge.v-error { background: var(--error); }
+  .cname { font-weight: 600; }
+  .cdetail { color: var(--muted); }
+  .metrics { margin-top: .5rem; border-top: 1px solid var(--grid); padding-top: .4rem; }
+  .metrics .m { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .metrics .m .mk { color: var(--ink); }
+  .err { margin-top: .5rem; color: #ff9aa0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+</style>
+</head>
+<body>
+  <h1>Impair/Transit-WPT — RIST Tier-1 (bit-deterministic)</h1>
+  <p class="generated">Generated: 2026-06-20T12:51:01Z</p>
+
+  <div class="legend">
+    <span class="chip"><span class="swatch v-pass"></span>PASS</span><span class="chip"><span class="swatch v-warn"></span>WARN</span><span class="chip"><span class="swatch v-fail"></span>FAIL</span><span class="chip"><span class="swatch v-unsupported"></span>UNSUPPORTED</span><span class="chip"><span class="swatch v-error"></span>ERROR</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="corner">Scenario \ Library</th>
+        <th>ristgo-core</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <th class="scenario">tier1-clean</th>
+        
+        
+        <td class="cell">
+          <details title="ristgo-core / tier1-clean: PASS
+  PASS invariants-hold — no-duplicate, in-order, within-deadline all hold
+  PASS arq-recovery — no loss injected (ARQ not exercised)
+  PASS delivery-accounting — delivered 200/200">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">invariants-hold</span>
+                  <span class="cdetail">— no-duplicate, in-order, within-deadline all hold</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-recovery</span>
+                  <span class="cdetail">— no loss injected (ARQ not exercised)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-accounting</span>
+                  <span class="cdetail">— delivered 200/200</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">delivered</span><span>200</span></div><div class="m"><span class="mk">fwdDropped</span><span>0</span></div><div class="m"><span class="mk">injectedLoss</span><span>3</span></div><div class="m"><span class="mk">invariants</span><span>0</span></div><div class="m"><span class="mk">lost</span><span>0</span></div><div class="m"><span class="mk">recovered</span><span>0</span></div><div class="m"><span class="mk">sent</span><span>200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">tier1-ge-recoverable</th>
+        
+        
+        <td class="cell">
+          <details title="ristgo-core / tier1-ge-recoverable: PASS
+  PASS invariants-hold — no-duplicate, in-order, within-deadline all hold
+  PASS arq-recovery — ARQ recovered all loss: 3 packet(s) recovered, 0 lost
+  PASS delivery-accounting — delivered 200/200">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">invariants-hold</span>
+                  <span class="cdetail">— no-duplicate, in-order, within-deadline all hold</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-recovery</span>
+                  <span class="cdetail">— ARQ recovered all loss: 3 packet(s) recovered, 0 lost</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-accounting</span>
+                  <span class="cdetail">— delivered 200/200</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">delivered</span><span>200</span></div><div class="m"><span class="mk">fwdDropped</span><span>3</span></div><div class="m"><span class="mk">injectedLoss</span><span>3</span></div><div class="m"><span class="mk">invariants</span><span>0</span></div><div class="m"><span class="mk">lost</span><span>0</span></div><div class="m"><span class="mk">recovered</span><span>3</span></div><div class="m"><span class="mk">sent</span><span>200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">tier1-ge-unrecoverable</th>
+        
+        
+        <td class="cell">
+          <details title="ristgo-core / tier1-ge-unrecoverable: PASS
+  PASS invariants-hold — no-duplicate, in-order, within-deadline all hold
+  PASS arq-recovery — graceful degradation: 3 unrecoverable loss(es) abandoned, 0 recovered, order preserved
+  PASS delivery-accounting — delivered 197/200, 3 unrecoverable (accounted)">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">invariants-hold</span>
+                  <span class="cdetail">— no-duplicate, in-order, within-deadline all hold</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-recovery</span>
+                  <span class="cdetail">— graceful degradation: 3 unrecoverable loss(es) abandoned, 0 recovered, order preserved</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-accounting</span>
+                  <span class="cdetail">— delivered 197/200, 3 unrecoverable (accounted)</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">delivered</span><span>197</span></div><div class="m"><span class="mk">fwdDropped</span><span>36</span></div><div class="m"><span class="mk">injectedLoss</span><span>3</span></div><div class="m"><span class="mk">invariants</span><span>0</span></div><div class="m"><span class="mk">lost</span><span>3</span></div><div class="m"><span class="mk">recovered</span><span>0</span></div><div class="m"><span class="mk">sent</span><span>200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+    </tbody>
+  </table>
+</body>
+</html>

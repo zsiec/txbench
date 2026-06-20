@@ -1,0 +1,104 @@
+{
+  "title": "Impair/Transit-WPT — RIST Tier-1 (bit-deterministic)",
+  "generated": "2026-06-20T12:51:01Z",
+  "libs": [
+    "ristgo-core"
+  ],
+  "scenarios": [
+    "tier1-clean",
+    "tier1-ge-recoverable",
+    "tier1-ge-unrecoverable"
+  ],
+  "results": [
+    {
+      "lib": "ristgo-core",
+      "scenario": "tier1-clean",
+      "checks": [
+        {
+          "name": "invariants-hold",
+          "verdict": 0,
+          "detail": "no-duplicate, in-order, within-deadline all hold"
+        },
+        {
+          "name": "arq-recovery",
+          "verdict": 0,
+          "detail": "no loss injected (ARQ not exercised)"
+        },
+        {
+          "name": "delivery-accounting",
+          "verdict": 0,
+          "detail": "delivered 200/200"
+        }
+      ],
+      "metrics": {
+        "delivered": 200,
+        "fwdDropped": 0,
+        "injectedLoss": 3,
+        "invariants": 0,
+        "lost": 0,
+        "recovered": 0,
+        "sent": 200
+      }
+    },
+    {
+      "lib": "ristgo-core",
+      "scenario": "tier1-ge-recoverable",
+      "checks": [
+        {
+          "name": "invariants-hold",
+          "verdict": 0,
+          "detail": "no-duplicate, in-order, within-deadline all hold"
+        },
+        {
+          "name": "arq-recovery",
+          "verdict": 0,
+          "detail": "ARQ recovered all loss: 3 packet(s) recovered, 0 lost"
+        },
+        {
+          "name": "delivery-accounting",
+          "verdict": 0,
+          "detail": "delivered 200/200"
+        }
+      ],
+      "metrics": {
+        "delivered": 200,
+        "fwdDropped": 3,
+        "injectedLoss": 3,
+        "invariants": 0,
+        "lost": 0,
+        "recovered": 3,
+        "sent": 200
+      }
+    },
+    {
+      "lib": "ristgo-core",
+      "scenario": "tier1-ge-unrecoverable",
+      "checks": [
+        {
+          "name": "invariants-hold",
+          "verdict": 0,
+          "detail": "no-duplicate, in-order, within-deadline all hold"
+        },
+        {
+          "name": "arq-recovery",
+          "verdict": 0,
+          "detail": "graceful degradation: 3 unrecoverable loss(es) abandoned, 0 recovered, order preserved"
+        },
+        {
+          "name": "delivery-accounting",
+          "verdict": 0,
+          "detail": "delivered 197/200, 3 unrecoverable (accounted)"
+        }
+      ],
+      "metrics": {
+        "delivered": 197,
+        "fwdDropped": 36,
+        "injectedLoss": 3,
+        "invariants": 0,
+        "lost": 3,
+        "recovered": 0,
+        "sent": 200
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+ristgo-core/tier1-clean -> PASS
+  sent=200  delivered=200  injectedLoss=0  fwdDropped=0  recovered=0  lost=0  invariants=0
+  [invariants-hold] PASS
+  [arq-recovery] PASS
+  [delivery-accounting] PASS
+ristgo-core/tier1-ge-recoverable -> PASS
+  sent=200  delivered=200  injectedLoss=3  fwdDropped=3  recovered=3  lost=0  invariants=0
+  [invariants-hold] PASS
+  [arq-recovery] PASS
+  [delivery-accounting] PASS
+ristgo-core/tier1-ge-unrecoverable -> PASS
+  sent=200  delivered=197  injectedLoss=3  fwdDropped=36  recovered=0  lost=3  invariants=0
+  [invariants-hold] PASS
+  [arq-recovery] PASS
+  [delivery-accounting] PASS

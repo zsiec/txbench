@@ -325,6 +325,7 @@ func main() {
 	ristOut := flag.String("rist", "", "run the Impair/Transit-WPT RIST conformance matrix; write artifacts to this dir")
 	bondOut := flag.String("bond", "", "run the Impair/Transit-WPT RIST 2022-7 bonding matrix; write artifacts to this dir")
 	fecOut := flag.String("fec", "", "run the Impair/Transit-WPT RIST 2022-1 FEC matrix; write artifacts to this dir")
+	tier1Out := flag.String("rist-tier1", "", "run the Impair/Transit-WPT bit-deterministic RIST Tier-1 matrix; write artifacts to this dir")
 	flag.Parse()
 
 	if *ristOut != "" {
@@ -346,6 +347,14 @@ func main() {
 	if *fecOut != "" {
 		if err := runFEC(*fecOut, 1); err != nil {
 			fmt.Fprintln(os.Stderr, "fec:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *tier1Out != "" {
+		if err := runRistTier1(*tier1Out); err != nil {
+			fmt.Fprintln(os.Stderr, "rist-tier1:", err)
 			os.Exit(1)
 		}
 		return
