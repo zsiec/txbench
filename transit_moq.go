@@ -29,8 +29,15 @@ type moqStats struct {
 	AVSkewMs        float64 `json:"avSkewMs"`
 	AVValid         bool    `json:"avValid"`
 	ElapsedSec      float64 `json:"elapsedSec"`
-	relayDropped    uint64
-	err             string
+	// Ancillary-signal survival (P4.5): captions (own MoQ track), SCTE-35 +
+	// timecode (via the periodic "stats" metadata track).
+	CaptionFrames  int    `json:"captionFrames"`
+	StatsSnapshots int    `json:"statsSnapshots"`
+	SCTE35Events   int    `json:"scte35Events"`
+	CaptionTotal   int    `json:"captionTotal"`
+	Timecode       string `json:"timecode"`
+	relayDropped   uint64
+	err            string
 }
 
 const moqRate = "8"  // ingest pacing, Mbps
@@ -244,6 +251,10 @@ func gradeMoQ(name string, st moqStats, base moqStats) ires.Result {
 		"relayDropped":      float64(st.relayDropped),
 		"deliveredPct":      round2(deliveredPct),
 		"audioDeliveredPct": round2(audioPct),
+		// ancillary-signal survival
+		"captionFrames":  float64(st.CaptionFrames),
+		"scte35Events":   float64(st.SCTE35Events),
+		"statsSnapshots": float64(st.StatsSnapshots),
 	}
 	res.Checks = []ires.Check{
 		moqMediaFlowed(st),
@@ -251,8 +262,49 @@ func gradeMoQ(name string, st moqStats, base moqStats) ires.Result {
 		moqDeliveryHealth(name, st, base.VideoFrames, deliveredPct),
 		moqAudioDelivery(name, st, audioPct),
 		moqAVSync(name, st, skewDrift),
+		moqAncillary(name, st, base),
 	}
 	return res
+}
+
+// moqAncillary grades broadcast ancillary-signal survival: closed captions ride
+// their own MoQ track (frame-level, vs the clean baseline), while SCTE-35
+// ad-markers and SMPTE timecode ride the periodic "stats" metadata track — so
+// this answers "did the captions and ad-markers survive the impaired link?", a
+// revenue-critical broadcast concern pure A/V delivery misses.
+func moqAncillary(name string, st, base moqStats) ires.Check {
+	c := ires.Check{Name: "ancillary-survival"}
+	scte := ""
+	if st.SCTE35Events > 0 {
+		scte = fmt.Sprintf(", %d SCTE-35 marker(s)", st.SCTE35Events)
+	}
+	tc := ""
+	if st.Timecode != "" {
+		tc = ", timecode " + st.Timecode
+	}
+	if base.CaptionFrames == 0 {
+		// No captions in the source: report whatever metadata flowed, never fail.
+		c.Verdict = ires.Pass
+		c.Detail = fmt.Sprintf("no captions in source; %d metadata snapshot(s)%s%s", st.StatsSnapshots, scte, tc)
+		return c
+	}
+	capPct := 100 * float64(st.CaptionFrames) / float64(base.CaptionFrames)
+	meta := st.StatsSnapshots > 0
+	switch {
+	case name == "clean":
+		c.Verdict = ires.Pass
+		c.Detail = fmt.Sprintf("baseline: %d caption frames, %d metadata snapshot(s)%s%s", st.CaptionFrames, st.StatsSnapshots, scte, tc)
+	case capPct >= 60 && meta:
+		c.Verdict = ires.Pass
+		c.Detail = fmt.Sprintf("ancillary held: %.0f%% of caption frames (%d), metadata channel up%s%s", capPct, st.CaptionFrames, scte, tc)
+	case capPct >= 20 || meta:
+		c.Verdict = ires.Warn
+		c.Detail = fmt.Sprintf("ancillary degraded: %.0f%% of caption frames (%d), %d metadata snapshot(s)%s", capPct, st.CaptionFrames, st.StatsSnapshots, scte)
+	default:
+		c.Verdict = ires.Fail
+		c.Detail = fmt.Sprintf("ancillary lost: %.0f%% of caption frames (%d), metadata channel silent — captions/ad-markers gone", capPct, st.CaptionFrames)
+	}
+	return c
 }
 
 // moqAudioDelivery: did the audio track survive glass-to-glass alongside video?

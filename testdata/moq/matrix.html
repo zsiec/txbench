@@ -67,7 +67,7 @@
 </head>
 <body>
   <h1>Impair/Transit-WPT — MoQ glass-to-glass (Prism)</h1>
-  <p class="generated">Generated: 2026-06-20T14:28:27Z</p>
+  <p class="generated">Generated: 2026-06-20T15:53:43Z</p>
 
   <div class="legend">
     <span class="chip"><span class="swatch v-pass"></span>PASS</span><span class="chip"><span class="swatch v-warn"></span>WARN</span><span class="chip"><span class="swatch v-fail"></span>FAIL</span><span class="chip"><span class="swatch v-unsupported"></span>UNSUPPORTED</span><span class="chip"><span class="swatch v-error"></span>ERROR</span>
@@ -88,11 +88,12 @@
         
         <td class="cell">
           <details title="prism-moq / clean: PASS
-  PASS media-flowed — 469 video object(s) delivered glass-to-glass
+  PASS media-flowed — 473 video object(s) delivered glass-to-glass
   PASS keyframe-delivery — 10 keyframe group(s) delivered (decodable; late-joiners can start), first at 0 ms
-  PASS glass-to-glass-delivery — baseline: 469 objects, 10 keyframes, 5.4 Mbps
+  PASS glass-to-glass-delivery — baseline: 473 objects, 10 keyframes, 5.5 Mbps
   PASS audio-delivery — baseline: 903 audio object(s) delivered
-  PASS av-sync — baseline A/V skew 211 ms">
+  PASS av-sync — baseline A/V skew 207 ms
+  PASS ancillary-survival — baseline: 160 caption frames, 12 metadata snapshot(s), 2 SCTE-35 marker(s), timecode 01:00:15:29">
             <summary class="v-pass">PASS</summary>
             <div class="detail">
               <ul>
@@ -100,7 +101,7 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">media-flowed</span>
-                  <span class="cdetail">— 469 video object(s) delivered glass-to-glass</span>
+                  <span class="cdetail">— 473 video object(s) delivered glass-to-glass</span>
                 </li>
                 
                 <li>
@@ -112,7 +113,7 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">glass-to-glass-delivery</span>
-                  <span class="cdetail">— baseline: 469 objects, 10 keyframes, 5.4 Mbps</span>
+                  <span class="cdetail">— baseline: 473 objects, 10 keyframes, 5.5 Mbps</span>
                 </li>
                 
                 <li>
@@ -124,13 +125,19 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">av-sync</span>
-                  <span class="cdetail">— baseline A/V skew 211 ms</span>
+                  <span class="cdetail">— baseline A/V skew 207 ms</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ancillary-survival</span>
+                  <span class="cdetail">— baseline: 160 caption frames, 12 metadata snapshot(s), 2 SCTE-35 marker(s), timecode 01:00:15:29</span>
                 </li>
                 
               </ul>
               
               <div class="metrics">
-                <div class="m"><span class="mk">audioDeliveredPct</span><span>100</span></div><div class="m"><span class="mk">audioObjects</span><span>903</span></div><div class="m"><span class="mk">avSkewDriftMs</span><span>0</span></div><div class="m"><span class="mk">avSkewMs</span><span>210.67</span></div><div class="m"><span class="mk">bitrateMbps</span><span>5.41</span></div><div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>100.43</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>100</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>100.21</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>0.15</span></div><div class="m"><span class="mk">groupsDelivered</span><span>10</span></div><div class="m"><span class="mk">keyframes</span><span>10</span></div><div class="m"><span class="mk">objectsDelivered</span><span>469</span></div><div class="m"><span class="mk">relayDropped</span><span>0</span></div><div class="m"><span class="mk">reps</span><span>2</span></div>
+                <div class="m"><span class="mk">audioDeliveredPct</span><span>100</span></div><div class="m"><span class="mk">audioObjects</span><span>903</span></div><div class="m"><span class="mk">avSkewDriftMs</span><span>0</span></div><div class="m"><span class="mk">avSkewMs</span><span>207.33</span></div><div class="m"><span class="mk">bitrateMbps</span><span>5.46</span></div><div class="m"><span class="mk">captionFrames</span><span>160</span></div><div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>100.42</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>100</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>100.21</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>0.05</span></div><div class="m"><span class="mk">groupsDelivered</span><span>10</span></div><div class="m"><span class="mk">keyframes</span><span>10</span></div><div class="m"><span class="mk">objectsDelivered</span><span>473</span></div><div class="m"><span class="mk">relayDropped</span><span>0</span></div><div class="m"><span class="mk">reps</span><span>2</span></div><div class="m"><span class="mk">scte35Events</span><span>2</span></div><div class="m"><span class="mk">statsSnapshots</span><span>12</span></div>
               </div>
               
               
@@ -147,11 +154,12 @@
         
         <td class="cell">
           <details title="prism-moq / downlink-1pct: FAIL
-  PASS media-flowed — 114 video object(s) delivered glass-to-glass
-  PASS keyframe-delivery — 6 keyframe group(s) delivered (decodable; late-joiners can start), first at 128 ms
-  WARN glass-to-glass-delivery — degraded but survived: 24% of baseline objects (114, 2.8 Mbps) under 32 downlink drops — recovery &#43; 128 ms startup ate the live budget
-  PASS audio-delivery — audio held: 103% of baseline objects (929)
-  FAIL av-sync — desynced: A/V skew -9933 ms (10143 ms from baseline)">
+  PASS media-flowed — 106 video object(s) delivered glass-to-glass
+  PASS keyframe-delivery — 5 keyframe group(s) delivered (decodable; late-joiners can start), first at 137 ms
+  WARN glass-to-glass-delivery — degraded but survived: 22% of baseline objects (106, 2.5 Mbps) under 31 downlink drops — recovery &#43; 137 ms startup ate the live budget
+  PASS audio-delivery — audio held: 102% of baseline objects (921)
+  FAIL av-sync — desynced: A/V skew -11770 ms (11978 ms from baseline)
+  PASS ancillary-survival — ancillary held: 98% of caption frames (156), metadata channel up, 9 SCTE-35 marker(s), timecode 01:01:13:27">
             <summary class="v-fail">FAIL</summary>
             <div class="detail">
               <ul>
@@ -159,37 +167,43 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">media-flowed</span>
-                  <span class="cdetail">— 114 video object(s) delivered glass-to-glass</span>
+                  <span class="cdetail">— 106 video object(s) delivered glass-to-glass</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">keyframe-delivery</span>
-                  <span class="cdetail">— 6 keyframe group(s) delivered (decodable; late-joiners can start), first at 128 ms</span>
+                  <span class="cdetail">— 5 keyframe group(s) delivered (decodable; late-joiners can start), first at 137 ms</span>
                 </li>
                 
                 <li>
                   <span class="badge v-warn">WARN</span>
                   <span class="cname">glass-to-glass-delivery</span>
-                  <span class="cdetail">— degraded but survived: 24% of baseline objects (114, 2.8 Mbps) under 32 downlink drops — recovery &#43; 128 ms startup ate the live budget</span>
+                  <span class="cdetail">— degraded but survived: 22% of baseline objects (106, 2.5 Mbps) under 31 downlink drops — recovery &#43; 137 ms startup ate the live budget</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">audio-delivery</span>
-                  <span class="cdetail">— audio held: 103% of baseline objects (929)</span>
+                  <span class="cdetail">— audio held: 102% of baseline objects (921)</span>
                 </li>
                 
                 <li>
                   <span class="badge v-fail">FAIL</span>
                   <span class="cname">av-sync</span>
-                  <span class="cdetail">— desynced: A/V skew -9933 ms (10143 ms from baseline)</span>
+                  <span class="cdetail">— desynced: A/V skew -11770 ms (11978 ms from baseline)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ancillary-survival</span>
+                  <span class="cdetail">— ancillary held: 98% of caption frames (156), metadata channel up, 9 SCTE-35 marker(s), timecode 01:01:13:27</span>
                 </li>
                 
               </ul>
               
               <div class="metrics">
-                <div class="m"><span class="mk">audioDeliveredPct</span><span>102.88</span></div><div class="m"><span class="mk">audioObjects</span><span>929</span></div><div class="m"><span class="mk">avSkewDriftMs</span><span>10143.33</span></div><div class="m"><span class="mk">avSkewMs</span><span>-9932.66</span></div><div class="m"><span class="mk">bitrateMbps</span><span>2.75</span></div><div class="m"><span class="mk">deliveredPct</span><span>24.31</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>27.51</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>24.31</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>25.91</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>127.78</span></div><div class="m"><span class="mk">groupsDelivered</span><span>6</span></div><div class="m"><span class="mk">keyframes</span><span>6</span></div><div class="m"><span class="mk">objectsDelivered</span><span>114</span></div><div class="m"><span class="mk">relayDropped</span><span>32</span></div><div class="m"><span class="mk">reps</span><span>2</span></div>
+                <div class="m"><span class="mk">audioDeliveredPct</span><span>101.99</span></div><div class="m"><span class="mk">audioObjects</span><span>921</span></div><div class="m"><span class="mk">avSkewDriftMs</span><span>11977.67</span></div><div class="m"><span class="mk">avSkewMs</span><span>-11770.32</span></div><div class="m"><span class="mk">bitrateMbps</span><span>2.49</span></div><div class="m"><span class="mk">captionFrames</span><span>156</span></div><div class="m"><span class="mk">deliveredPct</span><span>22.41</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>24.74</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>22.41</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>23.57</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>136.65</span></div><div class="m"><span class="mk">groupsDelivered</span><span>6</span></div><div class="m"><span class="mk">keyframes</span><span>5</span></div><div class="m"><span class="mk">objectsDelivered</span><span>106</span></div><div class="m"><span class="mk">relayDropped</span><span>31</span></div><div class="m"><span class="mk">reps</span><span>2</span></div><div class="m"><span class="mk">scte35Events</span><span>9</span></div><div class="m"><span class="mk">statsSnapshots</span><span>11</span></div>
               </div>
               
               
@@ -207,10 +221,11 @@
         <td class="cell">
           <details title="prism-moq / downlink-burst: FAIL
   PASS media-flowed — 62 video object(s) delivered glass-to-glass
-  PASS keyframe-delivery — 2 keyframe group(s) delivered (decodable; late-joiners can start), first at 764 ms
-  FAIL glass-to-glass-delivery — glass-to-glass collapsed: only 13% of baseline objects (62) under 105 downlink drops, 764 ms startup (handshake stalled by downlink loss)
-  PASS audio-delivery — audio held: 98% of baseline objects (885)
-  FAIL av-sync — desynced: A/V skew 104449 ms (104238 ms from baseline)">
+  PASS keyframe-delivery — 2 keyframe group(s) delivered (decodable; late-joiners can start), first at 844 ms
+  FAIL glass-to-glass-delivery — glass-to-glass collapsed: only 13% of baseline objects (62) under 119 downlink drops, 844 ms startup (handshake stalled by downlink loss)
+  PASS audio-delivery — audio held: 98% of baseline objects (882)
+  FAIL av-sync — desynced: A/V skew 104363 ms (104156 ms from baseline)
+  PASS ancillary-survival — ancillary held: 90% of caption frames (144), metadata channel up, timecode 01:00:07:18">
             <summary class="v-fail">FAIL</summary>
             <div class="detail">
               <ul>
@@ -224,31 +239,37 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">keyframe-delivery</span>
-                  <span class="cdetail">— 2 keyframe group(s) delivered (decodable; late-joiners can start), first at 764 ms</span>
+                  <span class="cdetail">— 2 keyframe group(s) delivered (decodable; late-joiners can start), first at 844 ms</span>
                 </li>
                 
                 <li>
                   <span class="badge v-fail">FAIL</span>
                   <span class="cname">glass-to-glass-delivery</span>
-                  <span class="cdetail">— glass-to-glass collapsed: only 13% of baseline objects (62) under 105 downlink drops, 764 ms startup (handshake stalled by downlink loss)</span>
+                  <span class="cdetail">— glass-to-glass collapsed: only 13% of baseline objects (62) under 119 downlink drops, 844 ms startup (handshake stalled by downlink loss)</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">audio-delivery</span>
-                  <span class="cdetail">— audio held: 98% of baseline objects (885)</span>
+                  <span class="cdetail">— audio held: 98% of baseline objects (882)</span>
                 </li>
                 
                 <li>
                   <span class="badge v-fail">FAIL</span>
                   <span class="cname">av-sync</span>
-                  <span class="cdetail">— desynced: A/V skew 104449 ms (104238 ms from baseline)</span>
+                  <span class="cdetail">— desynced: A/V skew 104363 ms (104156 ms from baseline)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ancillary-survival</span>
+                  <span class="cdetail">— ancillary held: 90% of caption frames (144), metadata channel up, timecode 01:00:07:18</span>
                 </li>
                 
               </ul>
               
               <div class="metrics">
-                <div class="m"><span class="mk">audioDeliveredPct</span><span>98.01</span></div><div class="m"><span class="mk">audioObjects</span><span>885</span></div><div class="m"><span class="mk">avSkewDriftMs</span><span>104238.33</span></div><div class="m"><span class="mk">avSkewMs</span><span>104449</span></div><div class="m"><span class="mk">bitrateMbps</span><span>1.28</span></div><div class="m"><span class="mk">deliveredPct</span><span>13.22</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>13.22</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>11.94</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>12.58</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>764.05</span></div><div class="m"><span class="mk">groupsDelivered</span><span>3</span></div><div class="m"><span class="mk">keyframes</span><span>2</span></div><div class="m"><span class="mk">objectsDelivered</span><span>62</span></div><div class="m"><span class="mk">relayDropped</span><span>105</span></div><div class="m"><span class="mk">reps</span><span>2</span></div>
+                <div class="m"><span class="mk">audioDeliveredPct</span><span>97.67</span></div><div class="m"><span class="mk">audioObjects</span><span>882</span></div><div class="m"><span class="mk">avSkewDriftMs</span><span>104155.67</span></div><div class="m"><span class="mk">avSkewMs</span><span>104363</span></div><div class="m"><span class="mk">bitrateMbps</span><span>1.28</span></div><div class="m"><span class="mk">captionFrames</span><span>144</span></div><div class="m"><span class="mk">deliveredPct</span><span>13.11</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>13.11</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>11.21</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>12.16</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>843.51</span></div><div class="m"><span class="mk">groupsDelivered</span><span>3</span></div><div class="m"><span class="mk">keyframes</span><span>2</span></div><div class="m"><span class="mk">objectsDelivered</span><span>62</span></div><div class="m"><span class="mk">relayDropped</span><span>119</span></div><div class="m"><span class="mk">reps</span><span>2</span></div><div class="m"><span class="mk">scte35Events</span><span>0</span></div><div class="m"><span class="mk">statsSnapshots</span><span>11</span></div>
               </div>
               
               
@@ -265,11 +286,12 @@
         
         <td class="cell">
           <details title="prism-moq / downlink-mild: FAIL
-  PASS media-flowed — 245 video object(s) delivered glass-to-glass
-  PASS keyframe-delivery — 9 keyframe group(s) delivered (decodable; late-joiners can start), first at 284 ms
-  WARN glass-to-glass-delivery — degraded but survived: 52% of baseline objects (245, 5.1 Mbps) under 15 downlink drops — recovery &#43; 284 ms startup ate the live budget
-  PASS audio-delivery — audio held: 100% of baseline objects (907)
-  FAIL av-sync — desynced: A/V skew -3268 ms (3479 ms from baseline)">
+  PASS media-flowed — 219 video object(s) delivered glass-to-glass
+  PASS keyframe-delivery — 8 keyframe group(s) delivered (decodable; late-joiners can start), first at 397 ms
+  WARN glass-to-glass-delivery — degraded but survived: 46% of baseline objects (219, 4.8 Mbps) under 14 downlink drops — recovery &#43; 397 ms startup ate the live budget
+  PASS audio-delivery — audio held: 100% of baseline objects (899)
+  FAIL av-sync — desynced: A/V skew -5060 ms (5267 ms from baseline)
+  PASS ancillary-survival — ancillary held: 90% of caption frames (144), metadata channel up, 5 SCTE-35 marker(s), timecode 01:00:45:03">
             <summary class="v-fail">FAIL</summary>
             <div class="detail">
               <ul>
@@ -277,37 +299,43 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">media-flowed</span>
-                  <span class="cdetail">— 245 video object(s) delivered glass-to-glass</span>
+                  <span class="cdetail">— 219 video object(s) delivered glass-to-glass</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">keyframe-delivery</span>
-                  <span class="cdetail">— 9 keyframe group(s) delivered (decodable; late-joiners can start), first at 284 ms</span>
+                  <span class="cdetail">— 8 keyframe group(s) delivered (decodable; late-joiners can start), first at 397 ms</span>
                 </li>
                 
                 <li>
                   <span class="badge v-warn">WARN</span>
                   <span class="cname">glass-to-glass-delivery</span>
-                  <span class="cdetail">— degraded but survived: 52% of baseline objects (245, 5.1 Mbps) under 15 downlink drops — recovery &#43; 284 ms startup ate the live budget</span>
+                  <span class="cdetail">— degraded but survived: 46% of baseline objects (219, 4.8 Mbps) under 14 downlink drops — recovery &#43; 397 ms startup ate the live budget</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">audio-delivery</span>
-                  <span class="cdetail">— audio held: 100% of baseline objects (907)</span>
+                  <span class="cdetail">— audio held: 100% of baseline objects (899)</span>
                 </li>
                 
                 <li>
                   <span class="badge v-fail">FAIL</span>
                   <span class="cname">av-sync</span>
-                  <span class="cdetail">— desynced: A/V skew -3268 ms (3479 ms from baseline)</span>
+                  <span class="cdetail">— desynced: A/V skew -5060 ms (5267 ms from baseline)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ancillary-survival</span>
+                  <span class="cdetail">— ancillary held: 90% of caption frames (144), metadata channel up, 5 SCTE-35 marker(s), timecode 01:00:45:03</span>
                 </li>
                 
               </ul>
               
               <div class="metrics">
-                <div class="m"><span class="mk">audioDeliveredPct</span><span>100.44</span></div><div class="m"><span class="mk">audioObjects</span><span>907</span></div><div class="m"><span class="mk">avSkewDriftMs</span><span>3478.67</span></div><div class="m"><span class="mk">avSkewMs</span><span>-3267.99</span></div><div class="m"><span class="mk">bitrateMbps</span><span>5.14</span></div><div class="m"><span class="mk">deliveredPct</span><span>52.24</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>62.26</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>52.24</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>57.25</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>284.27</span></div><div class="m"><span class="mk">groupsDelivered</span><span>9</span></div><div class="m"><span class="mk">keyframes</span><span>9</span></div><div class="m"><span class="mk">objectsDelivered</span><span>245</span></div><div class="m"><span class="mk">relayDropped</span><span>15</span></div><div class="m"><span class="mk">reps</span><span>2</span></div>
+                <div class="m"><span class="mk">audioDeliveredPct</span><span>99.56</span></div><div class="m"><span class="mk">audioObjects</span><span>899</span></div><div class="m"><span class="mk">avSkewDriftMs</span><span>5267</span></div><div class="m"><span class="mk">avSkewMs</span><span>-5059.66</span></div><div class="m"><span class="mk">bitrateMbps</span><span>4.77</span></div><div class="m"><span class="mk">captionFrames</span><span>144</span></div><div class="m"><span class="mk">deliveredPct</span><span>46.3</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>67.65</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>46.3</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>56.98</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>397.2</span></div><div class="m"><span class="mk">groupsDelivered</span><span>9</span></div><div class="m"><span class="mk">keyframes</span><span>8</span></div><div class="m"><span class="mk">objectsDelivered</span><span>219</span></div><div class="m"><span class="mk">relayDropped</span><span>14</span></div><div class="m"><span class="mk">reps</span><span>2</span></div><div class="m"><span class="mk">scte35Events</span><span>5</span></div><div class="m"><span class="mk">statsSnapshots</span><span>11</span></div>
               </div>
               
               
