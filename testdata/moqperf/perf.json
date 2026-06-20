@@ -1,0 +1,29 @@
+{
+  "reps": 5,
+  "generated": "2026-06-20T20:04:54Z",
+  "firstFrameMs": {
+    "mean": 2.92,
+    "lo": 1.21,
+    "hi": 4.64
+  },
+  "firstKeyframeMs": {
+    "mean": 2.92,
+    "lo": 1.21,
+    "hi": 4.64
+  },
+  "throughputMbps": {
+    "mean": 7.21,
+    "lo": 6.29,
+    "hi": 8.08
+  },
+  "relayResidenceP50Us": {
+    "mean": 56,
+    "lo": 50.2,
+    "hi": 63.6
+  },
+  "relayResidenceP99Us": {
+    "mean": 790.6,
+    "lo": 701.2,
+    "hi": 844.8
+  }
+}
