@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -14,33 +15,45 @@ import (
 	"github.com/zsiec/ristgo"
 )
 
-// runRistMain runs the RIST MAIN profile — GRE tunnelling + DTLS encryption —
-// through the generic single-port impair relay (Main tunnels each path over ONE
-// UDP port, unlike Simple's even/odd RTP/RTCP pair, so the profile-agnostic relay
-// carries it). The DTLS media plane is OPAQUE, so per the encrypted-payload
-// posture (Option a) we impair payload-AGNOSTICALLY (loss/delay) and grade
-// delivery + DTLS-handshake survival — never selective drop. ristgo<->ristgo here
-// is a Main-profile capability proof; a cross-impl DTLS row (libRIST<->ristgo) is
-// a follow-on, since ristrust's DTLS is codec-only (not wired into Main sessions).
+// runRistMain runs the two encrypted RIST profiles — MAIN (GRE + DTLS) and
+// ADVANCED (GRE + native PSK-AES-256 + payload compression) — through the generic
+// single-port impair relay (Main/Advanced tunnel each path over ONE UDP port,
+// unlike Simple's even/odd RTP/RTCP pair, so the profile-agnostic relay carries
+// them; the RIST-Simple even/odd relay can't). Both media planes are OPAQUE
+// (DTLS / PSK-AES), so per the encrypted-payload posture (Option a) we impair
+// payload-AGNOSTICALLY (loss/delay) and grade delivery + secure-session survival
+// — never selective drop. The Advanced rows additionally exercise Advanced-only
+// features (Compression fails config validation on Simple/Main). ristgo<->ristgo
+// is the capability proof; cross-impl encrypted rows (libRIST<->ristgo) are a
+// follow-on, since ristrust's DTLS is codec-only.
 func runRistMain(outDir string) error {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
+	clean := iscn.Scenario{Name: "clean", Seed: 1, Encrypted: true}
+	lossy := iscn.Scenario{Name: "lossy", Seed: 1, Encrypted: true,
+		Pipeline: []iscn.Stage{{Loss: &iscn.LossParams{P: 0.01}}, {Delay: &iscn.DelayParams{BaseMs: 20}}}}
 	scns := []struct {
 		name string
 		sc   iscn.Scenario
+		cfg  func() ristgo.Config
+		enc  string
 	}{
-		{"main-dtls-clean", iscn.Scenario{Name: "clean", Seed: 1, Encrypted: true}},
-		{"main-dtls-lossy", iscn.Scenario{Name: "lossy", Seed: 1, Encrypted: true,
-			Pipeline: []iscn.Stage{{Loss: &iscn.LossParams{P: 0.01}}, {Delay: &iscn.DelayParams{BaseMs: 20}}}}},
+		// Main profile: GRE + DTLS.
+		{"main-dtls-clean", clean, ristMainCfg, "DTLS"},
+		{"main-dtls-lossy", lossy, ristMainCfg, "DTLS"},
+		// Advanced profile: PSK-AES-256 + payload compression (Advanced-only
+		// features that fail config validation on Simple/Main — genuinely Advanced).
+		{"adv-psk-clean", clean, ristAdvCfg, "PSK-AES-256+compress"},
+		{"adv-psk-lossy", lossy, ristAdvCfg, "PSK-AES-256+compress"},
 	}
 	var results []ires.Result
 	for _, s := range scns {
-		r := runRistMainCell(s.name, s.sc)
+		r := runRistMainCell(s.name, s.sc, s.cfg, s.enc)
 		results = append(results, r)
 		fmt.Printf("%-9s %-18s -> %-11s %s\n", r.Lib, r.Scenario, r.Verdict(), checkSummary(r))
 	}
-	m := ires.NewMatrix("Impair/Transit-WPT — RIST Main (GRE + DTLS)", time.Now().UTC().Format(time.RFC3339), results)
+	m := ires.NewMatrix("Impair/Transit-WPT — RIST Main + Advanced (encrypted profiles)", time.Now().UTC().Format(time.RFC3339), results)
 	htmlPath := filepath.Join(outDir, "matrix.html")
 	jsonPath := filepath.Join(outDir, "matrix.json")
 	if err := writeFile(htmlPath, func(f *os.File) error { return ireport.WriteHTML(f, m) }); err != nil {
@@ -62,11 +75,26 @@ func ristMainCfg() ristgo.Config {
 	return c
 }
 
+// ristAdvCfg is the RIST Advanced profile with native GRE PSK-AES-256 encryption
+// and payload compression — both Advanced-profile features (Compression fails
+// config validation on Simple/Main, so this exercises genuinely-Advanced paths,
+// not just a re-skinned Main).
+func ristAdvCfg() ristgo.Config {
+	c := ristgo.DefaultConfig()
+	c.Profile = ristgo.ProfileAdvanced
+	c.BufferMin = 200 * time.Millisecond
+	c.BufferMax = 200 * time.Millisecond
+	c.Secret = "transit-wpt-adv-psk-secret-0"
+	c.AESKeyBits = 256
+	c.Compression = true
+	return c
+}
+
 const ristMainChunk = 1200
 
 // runRistMainCell runs one Main+DTLS transfer through an impair relay applying sc
 // and grades delivery + handshake survival from the receiver and the relay ledger.
-func runRistMainCell(name string, sc iscn.Scenario) ires.Result {
+func runRistMainCell(name string, sc iscn.Scenario, cfgFn func() ristgo.Config, enc string) ires.Result {
 	res := ires.Result{Lib: "ristgo", Scenario: name}
 	eng, err := iscn.Build(sc)
 	if err != nil {
@@ -80,7 +108,7 @@ func runRistMainCell(name string, sc iscn.Scenario) ires.Result {
 	}
 	recvAddr := fmt.Sprintf("127.0.0.1:%d", port)
 
-	rx, err := ristgo.NewReceiver(recvAddr, ristMainCfg())
+	rx, err := ristgo.NewReceiver(recvAddr, cfgFn())
 	if err != nil {
 		res.Err = "receiver: " + err.Error()
 		return res
@@ -94,7 +122,7 @@ func runRistMainCell(name string, sc iscn.Scenario) ires.Result {
 	}
 	defer rl.Close()
 
-	tx, err := ristgo.NewSender(rl.Addr(), ristMainCfg())
+	tx, err := ristgo.NewSender(rl.Addr(), cfgFn())
 	if err != nil {
 		res.Err = "sender: " + err.Error()
 		return res
@@ -162,40 +190,40 @@ func runRistMainCell(name string, sc iscn.Scenario) ires.Result {
 		"relayDropped": float64(drops),
 	}
 	res.Checks = []ires.Check{
-		ristMainHandshake(got),
-		ristMainEncrypted(),
+		ristMainHandshake(got, enc),
+		ristMainEncrypted(enc),
 		ristMainDelivery(name, deliveredPct, drops),
 	}
 	return res
 }
 
-// ristMainHandshake: did the DTLS+RIST Main session establish through the
-// impaired link? Any delivered media means the handshake completed.
-func ristMainHandshake(recvBytes int64) ires.Check {
-	c := ires.Check{Name: "dtls-handshake"}
+// ristMainHandshake: did the encrypted RIST session establish through the
+// impaired link? Any delivered media means the handshake/key-exchange completed.
+func ristMainHandshake(recvBytes int64, enc string) ires.Check {
+	c := ires.Check{Name: "secure-session"}
 	if recvBytes > 0 {
 		c.Verdict = ires.Pass
-		c.Detail = "DTLS-secured Main (GRE) session established through the relay; media flowed"
+		c.Detail = enc + "-secured session established through the relay; media flowed"
 	} else {
 		c.Verdict = ires.Fail
-		c.Detail = "no media delivered — DTLS/Main handshake did not survive the link"
+		c.Detail = "no media delivered — " + enc + " handshake/key-exchange did not survive the link"
 	}
 	return c
 }
 
-// ristMainEncrypted records the encrypted-posture stance for this row (the media
-// plane is DTLS-opaque, so it is impaired payload-agnostically, never selectively).
-func ristMainEncrypted() ires.Check {
+// ristMainEncrypted records the encrypted-posture stance: the media plane is
+// opaque, so it is impaired payload-agnostically, never selectively.
+func ristMainEncrypted(enc string) ires.Check {
 	return ires.Check{Name: "encrypted-posture", Verdict: ires.Pass,
-		Detail: "DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery + handshake; a selective-drop cell would be refused (RequiresCleartext)"}
+		Detail: enc + " media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery + session survival; a selective-drop cell would be refused (RequiresCleartext)"}
 }
 
-// ristMainDelivery grades how much of the encrypted media survived — Main's ARQ
+// ristMainDelivery grades how much of the encrypted media survived — RIST ARQ
 // recovers moderate loss; clean should be ~complete.
 func ristMainDelivery(name string, deliveredPct float64, drops uint64) ires.Check {
 	c := ires.Check{Name: "delivery"}
 	switch {
-	case name == "main-dtls-clean":
+	case strings.HasSuffix(name, "-clean"):
 		if deliveredPct >= 99 {
 			c.Verdict = ires.Pass
 		} else {
@@ -204,7 +232,7 @@ func ristMainDelivery(name string, deliveredPct float64, drops uint64) ires.Chec
 		c.Detail = fmt.Sprintf("clean baseline: %.1f%% of encrypted media delivered", deliveredPct)
 	case deliveredPct >= 95:
 		c.Verdict = ires.Pass
-		c.Detail = fmt.Sprintf("Main ARQ held: %.1f%% delivered under %d relay drops", deliveredPct, drops)
+		c.Detail = fmt.Sprintf("RIST ARQ held: %.1f%% delivered under %d relay drops", deliveredPct, drops)
 	case deliveredPct >= 60:
 		c.Verdict = ires.Warn
 		c.Detail = fmt.Sprintf("degraded: %.1f%% delivered under %d relay drops", deliveredPct, drops)

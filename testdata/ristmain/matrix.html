@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Impair/Transit-WPT — RIST Main (GRE &#43; DTLS)</title>
+<title>Impair/Transit-WPT — RIST Main &#43; Advanced (encrypted profiles)</title>
 <style>
   :root {
     --pass: #1b873f; --warn: #b8860b; --fail: #c1121f;
@@ -66,8 +66,8 @@
 </style>
 </head>
 <body>
-  <h1>Impair/Transit-WPT — RIST Main (GRE &#43; DTLS)</h1>
-  <p class="generated">Generated: 2026-06-20T20:15:51Z</p>
+  <h1>Impair/Transit-WPT — RIST Main &#43; Advanced (encrypted profiles)</h1>
+  <p class="generated">Generated: 2026-06-20T20:20:55Z</p>
 
   <div class="legend">
     <span class="chip"><span class="swatch v-pass"></span>PASS</span><span class="chip"><span class="swatch v-warn"></span>WARN</span><span class="chip"><span class="swatch v-fail"></span>FAIL</span><span class="chip"><span class="swatch v-unsupported"></span>UNSUPPORTED</span><span class="chip"><span class="swatch v-error"></span>ERROR</span>
@@ -83,13 +83,13 @@
     <tbody>
       
       <tr>
-        <th class="scenario">main-dtls-clean</th>
+        <th class="scenario">adv-psk-clean</th>
         
         
         <td class="cell">
-          <details title="ristgo / main-dtls-clean: PASS
-  PASS dtls-handshake — DTLS-secured Main (GRE) session established through the relay; media flowed
-  PASS encrypted-posture — DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; handshake; a selective-drop cell would be refused (RequiresCleartext)
+          <details title="ristgo / adv-psk-clean: PASS
+  PASS secure-session — PSK-AES-256&#43;compress-secured session established through the relay; media flowed
+  PASS encrypted-posture — PSK-AES-256&#43;compress media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; session survival; a selective-drop cell would be refused (RequiresCleartext)
   PASS delivery — clean baseline: 100.0% of encrypted media delivered">
             <summary class="v-pass">PASS</summary>
             <div class="detail">
@@ -97,14 +97,104 @@
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
-                  <span class="cname">dtls-handshake</span>
-                  <span class="cdetail">— DTLS-secured Main (GRE) session established through the relay; media flowed</span>
+                  <span class="cname">secure-session</span>
+                  <span class="cdetail">— PSK-AES-256&#43;compress-secured session established through the relay; media flowed</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">encrypted-posture</span>
-                  <span class="cdetail">— DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; handshake; a selective-drop cell would be refused (RequiresCleartext)</span>
+                  <span class="cdetail">— PSK-AES-256&#43;compress media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; session survival; a selective-drop cell would be refused (RequiresCleartext)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery</span>
+                  <span class="cdetail">— clean baseline: 100.0% of encrypted media delivered</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">recvBytes</span><span>720000</span></div><div class="m"><span class="mk">relayDropped</span><span>0</span></div><div class="m"><span class="mk">sentBytes</span><span>720000</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">adv-psk-lossy</th>
+        
+        
+        <td class="cell">
+          <details title="ristgo / adv-psk-lossy: PASS
+  PASS secure-session — PSK-AES-256&#43;compress-secured session established through the relay; media flowed
+  PASS encrypted-posture — PSK-AES-256&#43;compress media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; session survival; a selective-drop cell would be refused (RequiresCleartext)
+  PASS delivery — RIST ARQ held: 100.0% delivered under 6 relay drops">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">secure-session</span>
+                  <span class="cdetail">— PSK-AES-256&#43;compress-secured session established through the relay; media flowed</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">encrypted-posture</span>
+                  <span class="cdetail">— PSK-AES-256&#43;compress media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; session survival; a selective-drop cell would be refused (RequiresCleartext)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery</span>
+                  <span class="cdetail">— RIST ARQ held: 100.0% delivered under 6 relay drops</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">recvBytes</span><span>720000</span></div><div class="m"><span class="mk">relayDropped</span><span>6</span></div><div class="m"><span class="mk">sentBytes</span><span>720000</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">main-dtls-clean</th>
+        
+        
+        <td class="cell">
+          <details title="ristgo / main-dtls-clean: PASS
+  PASS secure-session — DTLS-secured session established through the relay; media flowed
+  PASS encrypted-posture — DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; session survival; a selective-drop cell would be refused (RequiresCleartext)
+  PASS delivery — clean baseline: 100.0% of encrypted media delivered">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">secure-session</span>
+                  <span class="cdetail">— DTLS-secured session established through the relay; media flowed</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">encrypted-posture</span>
+                  <span class="cdetail">— DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; session survival; a selective-drop cell would be refused (RequiresCleartext)</span>
                 </li>
                 
                 <li>
@@ -133,29 +223,29 @@
         
         <td class="cell">
           <details title="ristgo / main-dtls-lossy: PASS
-  PASS dtls-handshake — DTLS-secured Main (GRE) session established through the relay; media flowed
-  PASS encrypted-posture — DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; handshake; a selective-drop cell would be refused (RequiresCleartext)
-  PASS delivery — Main ARQ held: 100.0% delivered under 6 relay drops">
+  PASS secure-session — DTLS-secured session established through the relay; media flowed
+  PASS encrypted-posture — DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; session survival; a selective-drop cell would be refused (RequiresCleartext)
+  PASS delivery — RIST ARQ held: 100.0% delivered under 6 relay drops">
             <summary class="v-pass">PASS</summary>
             <div class="detail">
               <ul>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
-                  <span class="cname">dtls-handshake</span>
-                  <span class="cdetail">— DTLS-secured Main (GRE) session established through the relay; media flowed</span>
+                  <span class="cname">secure-session</span>
+                  <span class="cdetail">— DTLS-secured session established through the relay; media flowed</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">encrypted-posture</span>
-                  <span class="cdetail">— DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; handshake; a selective-drop cell would be refused (RequiresCleartext)</span>
+                  <span class="cdetail">— DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery &#43; session survival; a selective-drop cell would be refused (RequiresCleartext)</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">delivery</span>
-                  <span class="cdetail">— Main ARQ held: 100.0% delivered under 6 relay drops</span>
+                  <span class="cdetail">— RIST ARQ held: 100.0% delivered under 6 relay drops</span>
                 </li>
                 
               </ul>
