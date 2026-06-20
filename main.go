@@ -324,6 +324,7 @@ func main() {
 	transitReps := flag.Int("transit-reps", 3, "repetitions per Tier-2 cell (bootstrap CI on delivery)")
 	ristOut := flag.String("rist", "", "run the Impair/Transit-WPT RIST conformance matrix; write artifacts to this dir")
 	bondOut := flag.String("bond", "", "run the Impair/Transit-WPT RIST 2022-7 bonding matrix; write artifacts to this dir")
+	fecOut := flag.String("fec", "", "run the Impair/Transit-WPT RIST 2022-1 FEC matrix; write artifacts to this dir")
 	flag.Parse()
 
 	if *ristOut != "" {
@@ -337,6 +338,14 @@ func main() {
 	if *bondOut != "" {
 		if err := runBond(*bondOut, 1); err != nil {
 			fmt.Fprintln(os.Stderr, "bond:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *fecOut != "" {
+		if err := runFEC(*fecOut, 1); err != nil {
+			fmt.Fprintln(os.Stderr, "fec:", err)
 			os.Exit(1)
 		}
 		return

@@ -1,0 +1,116 @@
+{
+  "title": "Impair/Transit-WPT — RIST 2022-1 FEC",
+  "generated": "2026-06-20T12:24:01Z",
+  "libs": [
+    "ristgo"
+  ],
+  "scenarios": [
+    "fec-burst-distinct-cols",
+    "fec-samecol-residual",
+    "fec-single"
+  ],
+  "results": [
+    {
+      "lib": "ristgo",
+      "scenario": "fec-single",
+      "checks": [
+        {
+          "name": "fec-protected",
+          "verdict": 0,
+          "detail": "10x5 1-D FEC over 200 media packet(s)"
+        },
+        {
+          "name": "fec-recovery-sound",
+          "verdict": 0,
+          "detail": "no over-recovery: 1 recoverable, 0 residual; delivered 200/200, claimed 1"
+        },
+        {
+          "name": "fec-recovery-effective",
+          "verdict": 0,
+          "detail": "FEC recovered the full recoverable set: delivered 200/200 (1 recovered, 0 residual)"
+        },
+        {
+          "name": "fec-active",
+          "verdict": 0,
+          "detail": "1 loss(es) in the FEC block; 1 recoverable"
+        }
+      ],
+      "metrics": {
+        "arqRecovered": 1,
+        "delivered": 200,
+        "fecRecovered": 1,
+        "relayDropped": 1,
+        "sent": 200,
+        "statsLost": 0
+      }
+    },
+    {
+      "lib": "ristgo",
+      "scenario": "fec-burst-distinct-cols",
+      "checks": [
+        {
+          "name": "fec-protected",
+          "verdict": 0,
+          "detail": "10x5 1-D FEC over 200 media packet(s)"
+        },
+        {
+          "name": "fec-recovery-sound",
+          "verdict": 0,
+          "detail": "no over-recovery: 4 recoverable, 0 residual; delivered 200/200, claimed 4"
+        },
+        {
+          "name": "fec-recovery-effective",
+          "verdict": 0,
+          "detail": "FEC recovered the full recoverable set: delivered 200/200 (4 recovered, 0 residual)"
+        },
+        {
+          "name": "fec-active",
+          "verdict": 0,
+          "detail": "4 loss(es) in the FEC block; 4 recoverable"
+        }
+      ],
+      "metrics": {
+        "arqRecovered": 4,
+        "delivered": 200,
+        "fecRecovered": 4,
+        "relayDropped": 4,
+        "sent": 200,
+        "statsLost": 0
+      }
+    },
+    {
+      "lib": "ristgo",
+      "scenario": "fec-samecol-residual",
+      "checks": [
+        {
+          "name": "fec-protected",
+          "verdict": 0,
+          "detail": "10x5 1-D FEC over 200 media packet(s)"
+        },
+        {
+          "name": "fec-recovery-sound",
+          "verdict": 0,
+          "detail": "no over-recovery: 0 recoverable, 2 residual; delivered 198/200, claimed 0"
+        },
+        {
+          "name": "fec-recovery-effective",
+          "verdict": 0,
+          "detail": "n/a (no recoverable loss to recover)"
+        },
+        {
+          "name": "fec-active",
+          "verdict": 0,
+          "detail": "2 loss(es) in the FEC block; 0 recoverable"
+        }
+      ],
+      "metrics": {
+        "arqRecovered": 0,
+        "delivered": 198,
+        "fecRecovered": 0,
+        "relayDropped": 2,
+        "sent": 200,
+        "statsLost": 2
+      }
+    }
+  ]
+}
