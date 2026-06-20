@@ -1,14 +1,14 @@
 {
   "title": "Impair/Transit-WPT — MoQ glass-to-glass (Prism)",
-  "generated": "2026-06-20T14:12:27Z",
+  "generated": "2026-06-20T14:28:27Z",
   "libs": [
     "prism-moq"
   ],
   "scenarios": [
     "clean",
     "downlink-1pct",
-    "downlink-5pct",
-    "downlink-burst"
+    "downlink-burst",
+    "downlink-mild"
   ],
   "results": [
     {
@@ -28,17 +28,83 @@
         {
           "name": "glass-to-glass-delivery",
           "verdict": 0,
-          "detail": "baseline: 469 objects, 10 keyframes, 5.2 Mbps"
+          "detail": "baseline: 469 objects, 10 keyframes, 5.4 Mbps"
+        },
+        {
+          "name": "audio-delivery",
+          "verdict": 0,
+          "detail": "baseline: 903 audio object(s) delivered"
+        },
+        {
+          "name": "av-sync",
+          "verdict": 0,
+          "detail": "baseline A/V skew 211 ms"
         }
       ],
       "metrics": {
-        "bitrateMbps": 5.2,
+        "audioDeliveredPct": 100,
+        "audioObjects": 903,
+        "avSkewDriftMs": 0,
+        "avSkewMs": 210.67,
+        "bitrateMbps": 5.41,
         "deliveredPct": 100,
-        "firstKeyframeMs": 0.02,
+        "deliveredPctHi": 100.43,
+        "deliveredPctLo": 100,
+        "deliveredPctMean": 100.21,
+        "firstKeyframeMs": 0.15,
         "groupsDelivered": 10,
         "keyframes": 10,
         "objectsDelivered": 469,
-        "relayDropped": 0
+        "relayDropped": 0,
+        "reps": 2
+      }
+    },
+    {
+      "lib": "prism-moq",
+      "scenario": "downlink-mild",
+      "checks": [
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "245 video object(s) delivered glass-to-glass"
+        },
+        {
+          "name": "keyframe-delivery",
+          "verdict": 0,
+          "detail": "9 keyframe group(s) delivered (decodable; late-joiners can start), first at 284 ms"
+        },
+        {
+          "name": "glass-to-glass-delivery",
+          "verdict": 1,
+          "detail": "degraded but survived: 52% of baseline objects (245, 5.1 Mbps) under 15 downlink drops — recovery + 284 ms startup ate the live budget"
+        },
+        {
+          "name": "audio-delivery",
+          "verdict": 0,
+          "detail": "audio held: 100% of baseline objects (907)"
+        },
+        {
+          "name": "av-sync",
+          "verdict": 2,
+          "detail": "desynced: A/V skew -3268 ms (3479 ms from baseline)"
+        }
+      ],
+      "metrics": {
+        "audioDeliveredPct": 100.44,
+        "audioObjects": 907,
+        "avSkewDriftMs": 3478.67,
+        "avSkewMs": -3267.99,
+        "bitrateMbps": 5.14,
+        "deliveredPct": 52.24,
+        "deliveredPctHi": 62.26,
+        "deliveredPctLo": 52.24,
+        "deliveredPctMean": 57.25,
+        "firstKeyframeMs": 284.27,
+        "groupsDelivered": 9,
+        "keyframes": 9,
+        "objectsDelivered": 245,
+        "relayDropped": 15,
+        "reps": 2
       }
     },
     {
@@ -48,27 +114,45 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "136 video object(s) delivered glass-to-glass"
+          "detail": "114 video object(s) delivered glass-to-glass"
         },
         {
           "name": "keyframe-delivery",
           "verdict": 0,
-          "detail": "6 keyframe group(s) delivered (decodable; late-joiners can start), first at 154 ms"
+          "detail": "6 keyframe group(s) delivered (decodable; late-joiners can start), first at 128 ms"
         },
         {
           "name": "glass-to-glass-delivery",
           "verdict": 1,
-          "detail": "degraded but survived: 29% of baseline objects (136, 2.7 Mbps) under 32 downlink drops — recovery + 154 ms startup ate the live budget"
+          "detail": "degraded but survived: 24% of baseline objects (114, 2.8 Mbps) under 32 downlink drops — recovery + 128 ms startup ate the live budget"
+        },
+        {
+          "name": "audio-delivery",
+          "verdict": 0,
+          "detail": "audio held: 103% of baseline objects (929)"
+        },
+        {
+          "name": "av-sync",
+          "verdict": 2,
+          "detail": "desynced: A/V skew -9933 ms (10143 ms from baseline)"
         }
       ],
       "metrics": {
-        "bitrateMbps": 2.71,
-        "deliveredPct": 29,
-        "firstKeyframeMs": 153.82,
+        "audioDeliveredPct": 102.88,
+        "audioObjects": 929,
+        "avSkewDriftMs": 10143.33,
+        "avSkewMs": -9932.66,
+        "bitrateMbps": 2.75,
+        "deliveredPct": 24.31,
+        "deliveredPctHi": 27.51,
+        "deliveredPctLo": 24.31,
+        "deliveredPctMean": 25.91,
+        "firstKeyframeMs": 127.78,
         "groupsDelivered": 6,
         "keyframes": 6,
-        "objectsDelivered": 136,
-        "relayDropped": 32
+        "objectsDelivered": 114,
+        "relayDropped": 32,
+        "reps": 2
       }
     },
     {
@@ -78,57 +162,45 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "61 video object(s) delivered glass-to-glass"
+          "detail": "62 video object(s) delivered glass-to-glass"
         },
         {
           "name": "keyframe-delivery",
           "verdict": 0,
-          "detail": "2 keyframe group(s) delivered (decodable; late-joiners can start), first at 1420 ms"
+          "detail": "2 keyframe group(s) delivered (decodable; late-joiners can start), first at 764 ms"
         },
         {
           "name": "glass-to-glass-delivery",
           "verdict": 2,
-          "detail": "glass-to-glass collapsed: only 13% of baseline objects (61) under 105 downlink drops, 1420 ms startup (handshake stalled by downlink loss)"
+          "detail": "glass-to-glass collapsed: only 13% of baseline objects (62) under 105 downlink drops, 764 ms startup (handshake stalled by downlink loss)"
+        },
+        {
+          "name": "audio-delivery",
+          "verdict": 0,
+          "detail": "audio held: 98% of baseline objects (885)"
+        },
+        {
+          "name": "av-sync",
+          "verdict": 2,
+          "detail": "desynced: A/V skew 104449 ms (104238 ms from baseline)"
         }
       ],
       "metrics": {
-        "bitrateMbps": 1.35,
-        "deliveredPct": 13.01,
-        "firstKeyframeMs": 1419.74,
+        "audioDeliveredPct": 98.01,
+        "audioObjects": 885,
+        "avSkewDriftMs": 104238.33,
+        "avSkewMs": 104449,
+        "bitrateMbps": 1.28,
+        "deliveredPct": 13.22,
+        "deliveredPctHi": 13.22,
+        "deliveredPctLo": 11.94,
+        "deliveredPctMean": 12.58,
+        "firstKeyframeMs": 764.05,
         "groupsDelivered": 3,
         "keyframes": 2,
-        "objectsDelivered": 61,
-        "relayDropped": 105
-      }
-    },
-    {
-      "lib": "prism-moq",
-      "scenario": "downlink-5pct",
-      "checks": [
-        {
-          "name": "media-flowed",
-          "verdict": 0,
-          "detail": "45 video object(s) delivered glass-to-glass"
-        },
-        {
-          "name": "keyframe-delivery",
-          "verdict": 0,
-          "detail": "1 keyframe group(s) delivered (decodable; late-joiners can start), first at 1791 ms"
-        },
-        {
-          "name": "glass-to-glass-delivery",
-          "verdict": 2,
-          "detail": "glass-to-glass collapsed: only 10% of baseline objects (45) under 56 downlink drops, 1791 ms startup (handshake stalled by downlink loss)"
-        }
-      ],
-      "metrics": {
-        "bitrateMbps": 0.76,
-        "deliveredPct": 9.59,
-        "firstKeyframeMs": 1791.24,
-        "groupsDelivered": 1,
-        "keyframes": 1,
-        "objectsDelivered": 45,
-        "relayDropped": 56
+        "objectsDelivered": 62,
+        "relayDropped": 105,
+        "reps": 2
       }
     }
   ]

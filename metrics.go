@@ -59,9 +59,9 @@ func (a resourceSnapshot) since(b resourceSnapshot) resourceDelta {
 
 // latencyStats summarizes a set of one-way delivery latencies.
 type latencyStats struct {
-	count          int
-	p50, p99, max  time.Duration
-	mean           time.Duration
+	count         int
+	p50, p99, max time.Duration
+	mean          time.Duration
 }
 
 func summarizeLatencies(samples []time.Duration) latencyStats {

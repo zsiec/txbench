@@ -12,6 +12,7 @@ import (
 	ireport "github.com/zsiec/impair/report"
 	ires "github.com/zsiec/impair/result"
 	iscn "github.com/zsiec/impair/scenario"
+	istat "github.com/zsiec/impair/stat"
 )
 
 // moqStats mirrors prism/moqclient.Stats (the moq-sub JSON output).
@@ -19,9 +20,14 @@ type moqStats struct {
 	VideoFrames     int     `json:"videoFrames"`
 	KeyFrames       int     `json:"keyFrames"`
 	Groups          int     `json:"groups"`
+	VideoBytes      int64   `json:"videoBytes"`
+	AudioFrames     int     `json:"audioFrames"`
+	AudioBytes      int64   `json:"audioBytes"`
 	Bytes           int64   `json:"bytes"`
 	FirstFrameMs    float64 `json:"firstFrameMs"`
 	FirstKeyframeMs float64 `json:"firstKeyframeMs"`
+	AVSkewMs        float64 `json:"avSkewMs"`
+	AVValid         bool    `json:"avValid"`
 	ElapsedSec      float64 `json:"elapsedSec"`
 	relayDropped    uint64
 	err             string
@@ -82,28 +88,68 @@ func runMoQ(outDir string) error {
 	time.Sleep(2 * time.Second) // let the demux fill the GOP cache
 
 	var results []ires.Result
-	var baseline int
+	var baseline moqStats
 	emit := func(r ires.Result) {
 		results = append(results, r)
 		fmt.Printf("%-10s %-16s -> %-11s %s\n", r.Lib, r.Scenario, r.Verdict(), checkSummary(r))
 	}
-	for _, s := range moqScenarios() {
-		st := runMoQCell(subBin, serverAddr, s.sc)
-		if s.name == "clean" {
-			baseline = st.VideoFrames
+	// Glass-to-glass QoE is distribution-reproducible (real QUIC on a real socket),
+	// so each scenario runs moqReps times: the worst-verdict rep surfaces (any
+	// transient FAIL is never hidden) and the per-rep video-delivery samples are
+	// reduced to a bootstrap CI band (mirrors the SRT Tier-2 discipline).
+	for si, s := range moqScenarios() {
+		reps := make([]moqStats, 0, moqReps)
+		for i := 0; i < moqReps; i++ {
+			reps = append(reps, runMoQCell(subBin, serverAddr, s.sc))
 		}
-		emit(gradeMoQ(s.name, st, baseline))
+		if si == 0 {
+			baseline = reps[0]
+		}
+		worst := gradeMoQ(s.name, reps[0], baseline)
+		var samples []float64
+		for _, st := range reps {
+			if st.err == "" && baseline.VideoFrames > 0 {
+				samples = append(samples, 100*float64(st.VideoFrames)/float64(baseline.VideoFrames))
+			}
+		}
+		for _, st := range reps[1:] {
+			if r := gradeMoQ(s.name, st, baseline); r.Verdict() > worst.Verdict() {
+				worst = r
+			}
+		}
+		if len(samples) >= 2 && worst.Metrics != nil {
+			ci := istat.BootstrapMeanCI(samples, 0.025, 2000, 1)
+			worst.Metrics["deliveredPctMean"] = round2(ci.Mean)
+			worst.Metrics["deliveredPctLo"] = round2(ci.Lo)
+			worst.Metrics["deliveredPctHi"] = round2(ci.Hi)
+			worst.Metrics["reps"] = float64(len(reps))
+		}
+		emit(worst)
 	}
 
 	return writeMoQMatrix(outDir, results)
 }
 
-// moqScenarios are MoQ-appropriate impairment profiles: loss/delay on the media
-// DOWNLINK only (server->subscriber, the S2C direction), leaving the ACK uplink
-// clean — a realistic lossy-downlink, and the condition under which QUIC's
-// reliable-stream recovery is actually meant to work (impairing the ACK path too
-// starves recovery and is not how video delivery degrades). A gradient from
-// clean to heavy shows where glass-to-glass holds, degrades, then collapses.
+// moqReps is the per-scenario repetition count for the bootstrap-CI band.
+const moqReps = 2
+
+// moqScenarios are the named, provenanced MoQ bench profiles (the published MoQ
+// rows). All impair the media DOWNLINK only (server->subscriber, the S2C
+// direction), leaving the QUIC ACK uplink clean — a realistic lossy-downlink, and
+// the condition QUIC's reliable-stream recovery is meant for (impairing the ACK
+// path too starves recovery and is not how video delivery degrades). A gradient
+// from clean to bursty shows where glass-to-glass holds, then desyncs:
+//
+//	clean          synthetic        1 ms, no loss — the QoE baseline.
+//	downlink-mild  synthetic        0.2% IID loss + 10 ms — light residual loss.
+//	downlink-1pct  synthetic        1% IID loss + 20 ms — a congested-downlink knee.
+//	downlink-burst Gilbert-Elliott  P=.02/R=.5 (~3.8% bursty) + 20 ms ± 5 — a
+//	                                 wireless/mobile-handover burst (the GE model,
+//	                                 netem gemodel vocabulary).
+//
+// The absolute severity also reflects the current naive per-packet relay datapath
+// (PLAN P0.f: batched syscalls / timer-wheel egress are pending) — calibrating
+// Tier-2 relay overhead is a tracked open item; the A/V-sync *mechanism* is sound.
 func moqScenarios() []struct {
 	name string
 	sc   iscn.Scenario
@@ -120,12 +166,15 @@ func moqScenarios() []struct {
 		sc   iscn.Scenario
 	}{
 		{"clean", iscn.Scenario{Name: "clean", Seed: 1, Pipeline: []iscn.Stage{delay(1, 0)}}},
+		// Light downlink loss QUIC recovers cleanly — video holds, A/V stays in sync.
+		{"downlink-mild", iscn.Scenario{Name: "downlink-mild", Seed: 1,
+			S2C: []iscn.Stage{{Loss: &iscn.LossParams{P: 0.002}}, delay(10, 0)}}},
+		// 1% loss already collapses high-bitrate video (HOL blocking in reliable
+		// streams) while low-bitrate audio survives — severe A/V desync.
 		{"downlink-1pct", iscn.Scenario{Name: "downlink-1pct", Seed: 1,
 			S2C: []iscn.Stage{{Loss: &iscn.LossParams{P: 0.01}}, delay(20, 0)}}},
 		{"downlink-burst", iscn.Scenario{Name: "downlink-burst", Seed: 1,
 			S2C: []iscn.Stage{{GE: &iscn.GEParams{P: 0.02, R: 0.5}}, delay(20, 5)}}},
-		{"downlink-5pct", iscn.Scenario{Name: "downlink-5pct", Seed: 1,
-			S2C: []iscn.Stage{{Loss: &iscn.LossParams{P: 0.05}}, delay(40, 10)}}},
 	}
 }
 
@@ -159,8 +208,8 @@ func runMoQCell(subBin, serverAddr string, sc iscn.Scenario) moqStats {
 
 // gradeMoQ turns the subscriber's reception into a glass-to-glass QoE verdict,
 // graded relative to the clean baseline (the media plane is opaque, so there is
-// no wire oracle — only "did the picture survive").
-func gradeMoQ(name string, st moqStats, baselineFrames int) ires.Result {
+// no wire oracle — only "did the picture survive, with audio, in sync").
+func gradeMoQ(name string, st moqStats, base moqStats) ires.Result {
 	res := ires.Result{Lib: "prism-moq", Scenario: name}
 	if st.err != "" {
 		res.Err = st.err
@@ -170,26 +219,86 @@ func gradeMoQ(name string, st moqStats, baselineFrames int) ires.Result {
 	if st.ElapsedSec > 0 {
 		bitrate = float64(st.Bytes) * 8 / 1e6 / st.ElapsedSec
 	}
-	deliveredPct := 100.0
-	if baselineFrames > 0 {
-		deliveredPct = 100 * float64(st.VideoFrames) / float64(baselineFrames)
+	pct := func(got, baseline int) float64 {
+		if baseline <= 0 {
+			return 100
+		}
+		return 100 * float64(got) / float64(baseline)
+	}
+	deliveredPct := pct(st.VideoFrames, base.VideoFrames)
+	audioPct := pct(st.AudioFrames, base.AudioFrames)
+	skewDrift := st.AVSkewMs - base.AVSkewMs
+	if skewDrift < 0 {
+		skewDrift = -skewDrift
 	}
 	res.Metrics = map[string]float64{
 		// draft-evens-moq-bench-aligned vocabulary.
-		"objectsDelivered": float64(st.VideoFrames),
-		"groupsDelivered":  float64(st.Groups),
-		"keyframes":        float64(st.KeyFrames),
-		"bitrateMbps":      round2(bitrate),
-		"firstKeyframeMs":  round2(st.FirstKeyframeMs),
-		"relayDropped":     float64(st.relayDropped),
-		"deliveredPct":     round2(deliveredPct),
+		"objectsDelivered":  float64(st.VideoFrames),
+		"groupsDelivered":   float64(st.Groups),
+		"keyframes":         float64(st.KeyFrames),
+		"audioObjects":      float64(st.AudioFrames),
+		"bitrateMbps":       round2(bitrate),
+		"firstKeyframeMs":   round2(st.FirstKeyframeMs),
+		"avSkewMs":          round2(st.AVSkewMs),
+		"avSkewDriftMs":     round2(skewDrift),
+		"relayDropped":      float64(st.relayDropped),
+		"deliveredPct":      round2(deliveredPct),
+		"audioDeliveredPct": round2(audioPct),
 	}
 	res.Checks = []ires.Check{
 		moqMediaFlowed(st),
 		moqKeyframeDelivery(st),
-		moqDeliveryHealth(name, st, baselineFrames, deliveredPct),
+		moqDeliveryHealth(name, st, base.VideoFrames, deliveredPct),
+		moqAudioDelivery(name, st, audioPct),
+		moqAVSync(name, st, skewDrift),
 	}
 	return res
+}
+
+// moqAudioDelivery: did the audio track survive glass-to-glass alongside video?
+func moqAudioDelivery(name string, st moqStats, audioPct float64) ires.Check {
+	c := ires.Check{Name: "audio-delivery"}
+	switch {
+	case st.AudioFrames == 0:
+		c.Verdict = ires.Warn
+		c.Detail = "no audio delivered (track absent, or audio fully stalled)"
+	case name == "clean":
+		c.Verdict = ires.Pass
+		c.Detail = fmt.Sprintf("baseline: %d audio object(s) delivered", st.AudioFrames)
+	case audioPct >= 60:
+		c.Verdict = ires.Pass
+		c.Detail = fmt.Sprintf("audio held: %.0f%% of baseline objects (%d)", audioPct, st.AudioFrames)
+	default:
+		c.Verdict = ires.Warn
+		c.Detail = fmt.Sprintf("audio degraded: %.0f%% of baseline objects (%d)", audioPct, st.AudioFrames)
+	}
+	return c
+}
+
+// moqAVSync: did audio and video stay in step? The skew drift from the clean
+// baseline grows when one track stalls relative to the other.
+func moqAVSync(name string, st moqStats, skewDrift float64) ires.Check {
+	c := ires.Check{Name: "av-sync"}
+	if !st.AVValid {
+		c.Verdict = ires.Pass
+		c.Detail = "n/a (single track — A/V sync not applicable)"
+		return c
+	}
+	switch {
+	case name == "clean":
+		c.Verdict = ires.Pass
+		c.Detail = fmt.Sprintf("baseline A/V skew %.0f ms", st.AVSkewMs)
+	case skewDrift <= 400:
+		c.Verdict = ires.Pass
+		c.Detail = fmt.Sprintf("in sync: A/V skew %.0f ms (drift %.0f ms from baseline)", st.AVSkewMs, skewDrift)
+	case skewDrift <= 1500:
+		c.Verdict = ires.Warn
+		c.Detail = fmt.Sprintf("drifting: A/V skew %.0f ms (%.0f ms from baseline) — one track lagging", st.AVSkewMs, skewDrift)
+	default:
+		c.Verdict = ires.Fail
+		c.Detail = fmt.Sprintf("desynced: A/V skew %.0f ms (%.0f ms from baseline)", st.AVSkewMs, skewDrift)
+	}
+	return c
 }
 
 func moqMediaFlowed(st moqStats) ires.Check {

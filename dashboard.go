@@ -31,7 +31,7 @@ func runDashboard(outDir string) error {
 		{"testdata/tier1/matrix.json", "RIST Tier-1 — white-box (bit-deterministic)", T1,
 			"IMPAIR's seeded engine decides the losses; ristgo's REAL flow core recovers them over a virtual clock — no sockets, no wall clock. Byte-identical run to run, golden-gated. The four RIST delivery invariants, asserted from ground truth."},
 		{"testdata/moq/matrix.json", "MoQ — glass-to-glass (Prism)", T2,
-			"Real Prism MoQ media (SRT ingest → demux → MoQ-over-QUIC) pulled by a headless Go subscriber THROUGH the impair relay. The media plane is opaque (encrypted QUIC), so the verdict is glass-to-glass QoE — did the picture survive — from frames/keyframes delivered vs a clean baseline, downlink loss only. The same seeded relay now grades SRT, RIST, and MoQ."},
+			"Real Prism MoQ media (SRT ingest → demux → MoQ-over-QUIC) pulled by a headless Go subscriber THROUGH the impair relay. The media plane is opaque (encrypted QUIC), so the verdict is glass-to-glass QoE — did the picture survive, and stay in sync — from video+audio frames/keyframes delivered and A/V skew vs a clean baseline, downlink loss only. The moat: under loss, audio survives while video HOL-blocks, so the picture breaks AND desyncs (a failure pure delivery counts miss). Delivered-% carries bootstrap-CI bands over repeated runs. The same seeded relay now grades SRT, RIST, and MoQ."},
 	}
 
 	var sections []ireport.DashboardSection
