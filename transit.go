@@ -3,7 +3,9 @@ package main
 import (
 	"encoding/binary"
 	"fmt"
+	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 
@@ -41,6 +43,11 @@ func runTransit(outDir string) error {
 			results = append(results, r)
 			fmt.Printf("%-7s %-14s -> %-11s %s\n", t.name(), pn, r.Verdict(), checkSummary(r))
 		}
+		// Reference C++ libsrt as a black-box (opaque) Tier-2 SUT — graded from
+		// the wire alone (no application-level delivery instrumentation).
+		lr := runTransitLibsrt(pn, sc)
+		results = append(results, lr)
+		fmt.Printf("%-7s %-14s -> %-11s %s\n", "libsrt", pn, lr.Verdict(), checkSummary(lr))
 	}
 
 	m := ires.NewMatrix("Impair/Transit-WPT — SRT conformance", time.Now().UTC().Format(time.RFC3339), results)
@@ -198,6 +205,93 @@ func runTransitCell(t transport, base scenario, profName string, sc iscn.Scenari
 		},
 	}
 	return ioracle.ResultFor(in)
+}
+
+// runTransitLibsrt drives the reference C++ libsrt (via ffmpeg's libsrt-backed
+// srt:// protocol) through the impair relay: an SRT listener sinks the stream, a
+// caller streams a paced test source through the relay, and the SRT wire is
+// graded by the opaque (wire-only) oracle. No Docker needed; the QIR-style
+// container contract is the eventual production form of this same bridge.
+func runTransitLibsrt(profName string, sc iscn.Scenario) ires.Result {
+	res := ires.Result{Lib: "libsrt", Scenario: profName}
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		res.Checks = []ires.Check{{Name: "available", Verdict: ires.Unsupported, Detail: "ffmpeg (libsrt) not found"}}
+		return res
+	}
+	eng, err := iscn.Build(sc)
+	if err != nil {
+		res.Err = "build: " + err.Error()
+		return res
+	}
+	lport, err := freeUDPPort()
+	if err != nil {
+		res.Err = "port: " + err.Error()
+		return res
+	}
+	lAddr := fmt.Sprintf("127.0.0.1:%d", lport)
+
+	// 1. libsrt receiver: SRT listener -> null sink.
+	recv := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error",
+		"-i", fmt.Sprintf("srt://%s?mode=listener&latency=120", lAddr), "-f", "null", "-")
+	if err := recv.Start(); err != nil {
+		res.Err = "receiver start: " + err.Error()
+		return res
+	}
+	defer func() {
+		if recv.Process != nil {
+			_ = recv.Process.Kill()
+			_ = recv.Wait()
+		}
+	}()
+	time.Sleep(800 * time.Millisecond) // let the listener bind
+
+	// 2. relay: forwards to the libsrt listener; taps the wire to the observer.
+	obs := iwire.NewObserver()
+	rl, err := irelay.New(eng, lAddr, obs.Observe)
+	if err != nil {
+		res.Err = "relay: " + err.Error()
+		return res
+	}
+	defer rl.Close()
+
+	// 3. libsrt sender: paced test stream -> caller -> relay.
+	send := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-re",
+		"-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30", "-t", "6",
+		"-c:v", "libx264", "-preset", "ultrafast", "-b:v", "2M",
+		"-f", "mpegts", fmt.Sprintf("srt://%s?mode=caller&latency=120", rl.Addr()))
+	_ = send.Run() // a caller error is itself evidence (handshake oracle catches it)
+
+	time.Sleep(time.Second) // drain ARQ/TSBPD
+	rl.Close()              // stop the relay loop before snapshotting the observer
+	obsv := obs.Observation()
+	st := rl.Stats()
+
+	in := ioracle.Input{
+		Lib:          "libsrt",
+		Scenario:     profName,
+		LossInjected: profName != "clean",
+		Opaque:       true,
+		RelayDropped: st.Dropped,
+		Obs:          obsv,
+		Metrics: map[string]float64{
+			"relayDropped":  float64(st.Dropped),
+			"relayFwd":      float64(st.Forwarded),
+			"dataPackets":   float64(obsv.DataPackets),
+			"naks":          float64(obsv.NAKs),
+			"retransmitted": float64(obsv.Retransmitted),
+			"acks":          float64(obsv.ACKs),
+		},
+	}
+	return ioracle.ResultFor(in)
+}
+
+func freeUDPPort() (int, error) {
+	c, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0})
+	if err != nil {
+		return 0, err
+	}
+	defer c.Close()
+	return c.LocalAddr().(*net.UDPAddr).Port, nil
 }
 
 func checkSummary(r ires.Result) string {

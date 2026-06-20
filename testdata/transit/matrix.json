@@ -1,8 +1,9 @@
 {
   "title": "Impair/Transit-WPT — SRT conformance",
-  "generated": "2026-06-20T01:20:22Z",
+  "generated": "2026-06-20T10:32:34Z",
   "libs": [
     "gosrt",
+    "libsrt",
     "srtgo"
   ],
   "scenarios": [
@@ -38,21 +39,21 @@
         {
           "name": "ack-monotonic",
           "verdict": 0,
-          "detail": "ACK sequence non-decreasing (max ack 289710513)"
+          "detail": "ACK sequence non-decreasing (max ack 940328326)"
         },
         {
           "name": "ack-activity",
           "verdict": 0,
-          "detail": "606 ACK(s) observed"
+          "detail": "604 ACK(s) observed"
         }
       ],
       "metrics": {
-        "acks": 606,
+        "acks": 604,
         "delivered": 1200,
         "deliveryPct": 100,
-        "naks": 238,
+        "naks": 253,
         "relayDropped": 0,
-        "retransmitted": 702,
+        "retransmitted": 733,
         "sent": 1200
       }
     },
@@ -83,22 +84,66 @@
         {
           "name": "ack-monotonic",
           "verdict": 0,
-          "detail": "ACK sequence non-decreasing (max ack 1112710526)"
+          "detail": "ACK sequence non-decreasing (max ack 1486552332)"
         },
         {
           "name": "ack-activity",
           "verdict": 0,
-          "detail": "855 ACK(s) observed"
+          "detail": "865 ACK(s) observed"
         }
       ],
       "metrics": {
-        "acks": 855,
+        "acks": 865,
         "delivered": 1200,
         "deliveryPct": 100,
-        "naks": 14,
+        "naks": 18,
         "relayDropped": 0,
-        "retransmitted": 23,
+        "retransmitted": 28,
         "sent": 1200
+      }
+    },
+    {
+      "lib": "libsrt",
+      "scenario": "clean",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "n/a (no loss injected)"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 726769733)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "169 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 169,
+        "dataPackets": 2282,
+        "naks": 197,
+        "relayDropped": 0,
+        "relayFwd": 2821,
+        "retransmitted": 1028
       }
     },
     {
@@ -123,26 +168,26 @@
         {
           "name": "arq-engaged-under-loss",
           "verdict": 0,
-          "detail": "ARQ recovered: 357 NAK(s), 749 retransmit(s), delivered 1200/1200"
+          "detail": "ARQ recovered: 352 NAK(s), 737 retransmit(s), delivered 1200/1200"
         },
         {
           "name": "ack-monotonic",
           "verdict": 0,
-          "detail": "ACK sequence non-decreasing (max ack 394682028)"
+          "detail": "ACK sequence non-decreasing (max ack 1566878676)"
         },
         {
           "name": "ack-activity",
           "verdict": 0,
-          "detail": "594 ACK(s) observed"
+          "detail": "587 ACK(s) observed"
         }
       ],
       "metrics": {
-        "acks": 594,
+        "acks": 587,
         "delivered": 1200,
         "deliveryPct": 100,
-        "naks": 357,
-        "relayDropped": 168,
-        "retransmitted": 749,
+        "naks": 352,
+        "relayDropped": 166,
+        "retransmitted": 737,
         "sent": 1200
       }
     },
@@ -163,32 +208,76 @@
         {
           "name": "delivery-complete",
           "verdict": 0,
-          "detail": "delivered 1196/1200 (loss injected; completeness not asserted under loss)"
+          "detail": "delivered 1200/1200 (loss injected; completeness not asserted under loss)"
         },
         {
           "name": "arq-engaged-under-loss",
           "verdict": 0,
-          "detail": "ARQ recovered: 355 NAK(s), 509 retransmit(s), delivered 1196/1200"
+          "detail": "ARQ recovered: 352 NAK(s), 473 retransmit(s), delivered 1200/1200"
         },
         {
           "name": "ack-monotonic",
           "verdict": 0,
-          "detail": "ACK sequence non-decreasing (max ack 1177382826)"
+          "detail": "ACK sequence non-decreasing (max ack 1989864485)"
         },
         {
           "name": "ack-activity",
           "verdict": 0,
-          "detail": "864 ACK(s) observed"
+          "detail": "876 ACK(s) observed"
         }
       ],
       "metrics": {
-        "acks": 864,
-        "delivered": 1196,
-        "deliveryPct": 99.66666666666667,
-        "naks": 355,
+        "acks": 876,
+        "delivered": 1200,
+        "deliveryPct": 100,
+        "naks": 352,
         "relayDropped": 160,
-        "retransmitted": 509,
+        "retransmitted": 473,
         "sent": 1200
+      }
+    },
+    {
+      "lib": "libsrt",
+      "scenario": "lossy-burst",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "ARQ active: 265 NAK(s), 675 retransmit(s) (opaque SUT; delivery not measured)"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 749243788)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "190 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 190,
+        "dataPackets": 1929,
+        "naks": 265,
+        "relayDropped": 112,
+        "relayFwd": 2460,
+        "retransmitted": 675
       }
     },
     {
@@ -208,31 +297,31 @@
         {
           "name": "delivery-complete",
           "verdict": 0,
-          "detail": "delivered 1167/1200 (loss injected; completeness not asserted under loss)"
+          "detail": "delivered 1176/1200 (loss injected; completeness not asserted under loss)"
         },
         {
           "name": "arq-engaged-under-loss",
           "verdict": 0,
-          "detail": "ARQ recovered: 262 NAK(s), 1155 retransmit(s), delivered 1167/1200"
+          "detail": "ARQ recovered: 283 NAK(s), 1080 retransmit(s), delivered 1176/1200"
         },
         {
           "name": "ack-monotonic",
           "verdict": 0,
-          "detail": "ACK sequence non-decreasing (max ack 1978593910)"
+          "detail": "ACK sequence non-decreasing (max ack 1411017687)"
         },
         {
           "name": "ack-activity",
           "verdict": 0,
-          "detail": "605 ACK(s) observed"
+          "detail": "603 ACK(s) observed"
         }
       ],
       "metrics": {
-        "acks": 605,
-        "delivered": 1167,
-        "deliveryPct": 97.25,
-        "naks": 262,
-        "relayDropped": 407,
-        "retransmitted": 1155,
+        "acks": 603,
+        "delivered": 1176,
+        "deliveryPct": 98,
+        "naks": 283,
+        "relayDropped": 322,
+        "retransmitted": 1080,
         "sent": 1200
       }
     },
@@ -253,32 +342,76 @@
         {
           "name": "delivery-complete",
           "verdict": 0,
-          "detail": "delivered 1191/1200 (loss injected; completeness not asserted under loss)"
+          "detail": "delivered 1179/1200 (loss injected; completeness not asserted under loss)"
         },
         {
           "name": "arq-engaged-under-loss",
           "verdict": 0,
-          "detail": "ARQ recovered: 253 NAK(s), 751 retransmit(s), delivered 1191/1200"
+          "detail": "ARQ recovered: 253 NAK(s), 805 retransmit(s), delivered 1179/1200"
         },
         {
           "name": "ack-monotonic",
           "verdict": 0,
-          "detail": "ACK sequence non-decreasing (max ack 626226185)"
+          "detail": "ACK sequence non-decreasing (max ack 718600028)"
         },
         {
           "name": "ack-activity",
           "verdict": 0,
-          "detail": "860 ACK(s) observed"
+          "detail": "877 ACK(s) observed"
         }
       ],
       "metrics": {
-        "acks": 860,
-        "delivered": 1191,
-        "deliveryPct": 99.25,
+        "acks": 877,
+        "delivered": 1179,
+        "deliveryPct": 98.25,
         "naks": 253,
-        "relayDropped": 42,
-        "retransmitted": 751,
+        "relayDropped": 79,
+        "retransmitted": 805,
         "sent": 1200
+      }
+    },
+    {
+      "lib": "libsrt",
+      "scenario": "lte-congested",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "ARQ active: 289 NAK(s), 537 retransmit(s) (opaque SUT; delivery not measured)"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 138691475)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "308 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 308,
+        "dataPackets": 1791,
+        "naks": 289,
+        "relayDropped": 33,
+        "relayFwd": 2646,
+        "retransmitted": 537
       }
     }
   ]
