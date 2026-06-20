@@ -111,8 +111,8 @@ const shellCSS = `
   .runstage .runhead{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);margin-bottom:.3rem;}
   .runstage .runsub{font-size:.74rem;color:var(--muted);line-height:1.7;margin-bottom:1.3rem;max-width:60ch;}
   .runstage .launcher{margin-top:0;}
-  /* ── LIVE mode (embedded Prism player + toxic faders through the relay) ── */
-  .benchmode[data-mode="live"]{padding:0;height:100%;}
+  /* ── LIVE + COMPOSE modes (embedded full-page iframes — player / composer) ── */
+  .benchmode[data-mode="live"],.benchmode[data-mode="compose"]{padding:0;height:100%;}
   .livewrap{display:flex;flex-direction:column;height:100%;}
   .livebar{display:flex;align-items:center;gap:1rem;padding:.7rem 1.2rem;border-bottom:1px solid var(--line);background:var(--panel);flex:0 0 auto;}
   .livebar .livetitle{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--phos);white-space:nowrap;}
@@ -165,9 +165,10 @@ const shellModes = `
       <iframe class="liveframe" id="liveframe" allow="cross-origin-isolated; autoplay; fullscreen" hidden></iframe>
     </div></div></section>
   <section class="benchmode" data-mode="theater" id="m-theater"></section>
-  <section class="benchmode" data-mode="compose"><div class="bmph"><span class="ic">✎</span><h2>Compose · author cold</h2>
-    <p>The Scenario Composer's per-packet decision strip from the <i>deterministic</i> engine — author an impairment cold, see the realized fate of every packet (forward height ∝ delay, red = drop, GE bursts as red clusters), then send it straight into the LIVE chain.</p>
-    <span class="soon">folds in -builder</span></div></section>
+  <section class="benchmode" data-mode="compose" id="m-compose"><div class="livewrap">
+    <div class="livebar"><span class="livetitle">✎ Compose · author cold</span>
+      <span class="livehint">tune an impairment — the deterministic engine shows the realized fate of every packet (same seed → identical strip)</span></div>
+    <div class="livestage"><iframe class="liveframe" id="composeframe" data-src="/compose"></iframe></div></div></section>
   <section class="benchmode" data-mode="run" id="m-run"></section>
 `
 
@@ -182,6 +183,7 @@ const shellJS = `
     document.querySelectorAll(".rbtn").forEach(function(b){ b.classList.toggle("on", b.dataset.mode===m); });
     document.querySelectorAll(".benchmode").forEach(function(s){ s.classList.toggle("active", s.dataset.mode===m); });
     if(location.hash.slice(1)!==m) history.replaceState(null,"","#"+m);
+    if(m==="compose"){ var cf=document.getElementById("composeframe"); if(cf && !cf.src) cf.src=cf.dataset.src; } // lazy-load the composer
   }
   rail.addEventListener("click", function(e){ var b=e.target.closest(".rbtn"); if(b) setMode(b.dataset.mode); });
   window.addEventListener("hashchange", function(){ setMode(location.hash.slice(1)||"grid"); });

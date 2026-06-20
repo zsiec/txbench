@@ -23,16 +23,24 @@ func runBuilder(addr string) error {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(builderHTML))
+		serveBuilderPage(w, r)
 	})
-	mux.HandleFunc("/api/examples", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(iscn.Examples())
-	})
+	mux.HandleFunc("/api/examples", builderExamplesHandler)
 	mux.HandleFunc("/api/preview", previewHandler)
 	fmt.Printf("Scenario Composer: http://%s  (Ctrl-C to stop)\n", addr)
 	return http.ListenAndServe(addr, mux)
+}
+
+// serveBuilderPage serves the Scenario Composer UI. Shared by -builder and the
+// console's COMPOSE mode (mounted there at /compose).
+func serveBuilderPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write([]byte(builderHTML))
+}
+
+func builderExamplesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(iscn.Examples())
 }
 
 func previewHandler(w http.ResponseWriter, r *http.Request) {
