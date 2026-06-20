@@ -256,7 +256,7 @@ func (s *liveSession) handleToxics(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		s.mu.Lock()
-		out := append([]toxic(nil), s.toxics...)
+		out := append([]toxic{}, s.toxics...)
 		s.mu.Unlock()
 		respondJSON(w, out)
 	case http.MethodPost:

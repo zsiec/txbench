@@ -1,12 +1,29 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
+
+// withCOI marks every response cross-origin isolated (COOP/COEP) so the embedded
+// Prism player can use SharedArrayBuffer (its WebCodecs workers require it). The
+// console and the player BOTH need it for the player to be isolated inside the
+// console's cross-origin iframe; CORP:cross-origin lets the console embed it.
+func withCOI(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hd := w.Header()
+		hd.Set("Cross-Origin-Opener-Policy", "same-origin")
+		hd.Set("Cross-Origin-Embedder-Policy", "require-corp")
+		hd.Set("Cross-Origin-Resource-Policy", "cross-origin")
+		h.ServeHTTP(w, r)
+	})
+}
 
 // runConsole serves THE BENCH — the unified console that fuses the six -flag UIs
 // into one broadcast-instrument desk. It reuses the cockpit's run-launcher API
@@ -30,9 +47,14 @@ func runConsole(addr, dataDir string) error {
 	mux.HandleFunc("/api/run/targets", c.handleTargets)
 	mux.HandleFunc("/api/run", c.handleRun)
 	mux.HandleFunc("/api/run/status", c.handleStatus)
+	mux.HandleFunc("/api/live/start", c.handleLiveStart)
+	// tear the embedded live player (Prism + push + relay) down on exit
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() { <-ctx.Done(); c.shutdownLive(); os.Exit(0) }()
 	fmt.Printf("THE BENCH console: http://%s  (Ctrl-C to stop)\n", addr)
 	fmt.Println("  modes: grid · cell · live · theater · compose · run")
-	return http.ListenAndServe(addr, mux)
+	return http.ListenAndServe(addr, withCOI(mux))
 }
 
 // serveConsole regenerates the dashboard from current artifacts, slices it into

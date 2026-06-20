@@ -37,30 +37,7 @@ import (
 // browser's WebCodecs rendering on top, which must be viewed in a real browser
 // (WebTransport is a secure-context API — use the printed http://127.0.0.1 URL).
 func runPlayer(addr string) error {
-	prismDir := os.Getenv("PRISM_DIR")
-	if prismDir == "" {
-		if home, err := os.UserHomeDir(); err == nil {
-			prismDir = filepath.Join(home, "dev", "prism")
-		}
-	}
-	ts := filepath.Join(prismDir, "test", "harness", "BigBuckBunny_256x144-24fps.ts")
-	webDir := filepath.Join(prismDir, "web", "dist")
-	if !isFile(ts) {
-		return fmt.Errorf("Prism stream not found at %s; set $PRISM_DIR", ts)
-	}
-	if !isFile(filepath.Join(webDir, "index.html")) {
-		return fmt.Errorf("Prism web player not built at %s — run `make web-build` in %s", webDir, prismDir)
-	}
-	prismBin, err := goBuild(prismDir, "prism", "./cmd/prism")
-	if err != nil {
-		return err
-	}
-	pushBin, err := goBuild(prismDir, "srt-push", "./test/tools/srt-push")
-	if err != nil {
-		return err
-	}
-
-	sess, err := startPlayer(prismBin, pushBin, ts, webDir)
+	sess, err := preparePlayerSession()
 	if err != nil {
 		return err
 	}
@@ -68,6 +45,40 @@ func runPlayer(addr string) error {
 	defer stop()
 	go func() { <-ctx.Done(); sess.shutdown(); os.Exit(0) }()
 
+	fmt.Printf("Embedded player (Prism WebCodecs through the impair relay):\n")
+	fmt.Printf("  open  http://127.0.0.1%s/?stream=demo   in a WebTransport browser (Chrome/Edge)\n", portOnly(addr))
+	fmt.Printf("  (127.0.0.1 is a secure context, so WebTransport works without TLS on this control plane)\n")
+	return http.ListenAndServe(addr, withCOI(playerMux(sess)))
+}
+
+// preparePlayerSession resolves Prism, builds its binaries, and starts the live
+// pipeline (Prism WebTransport + SRT push of the looped clip + a clean relay in
+// front of the WebTransport port). Shared by -player and the console's LIVE mode.
+func preparePlayerSession() (*playerSession, error) {
+	prismDir := prismRoot()
+	ts := filepath.Join(prismDir, "test", "harness", "BigBuckBunny_256x144-24fps.ts")
+	webDir := filepath.Join(prismDir, "web", "dist")
+	if !isFile(ts) {
+		return nil, fmt.Errorf("Prism stream not found at %s; set $PRISM_DIR", ts)
+	}
+	if !isFile(filepath.Join(webDir, "index.html")) {
+		return nil, fmt.Errorf("Prism web player not built at %s — run `make web-build` in %s", webDir, prismDir)
+	}
+	prismBin, err := goBuild(prismDir, "prism", "./cmd/prism")
+	if err != nil {
+		return nil, err
+	}
+	pushBin, err := goBuild(prismDir, "srt-push", "./test/tools/srt-push")
+	if err != nil {
+		return nil, err
+	}
+	return startPlayer(prismBin, pushBin, ts, webDir)
+}
+
+// playerMux wires the player session's routes: the cert-hash rewrite (browser ->
+// relay), the Prism API proxy, the toxic-stack control plane, and the injected
+// player page.
+func playerMux(sess *playerSession) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/cert-hash", sess.handleCertHash) // rewrite addr -> relay port
 	mux.HandleFunc("/api/", sess.proxyAPI)                // other /api/* -> Prism
@@ -75,11 +86,7 @@ func runPlayer(addr string) error {
 	mux.HandleFunc("/impair/toxics/", sess.handleToxic)
 	mux.HandleFunc("/impair/stats", sess.handleStats)
 	mux.HandleFunc("/", sess.serveWeb) // injected player + static assets
-
-	fmt.Printf("Embedded player (Prism WebCodecs through the impair relay):\n")
-	fmt.Printf("  open  http://127.0.0.1%s/?stream=demo   in a WebTransport browser (Chrome/Edge)\n", portOnly(addr))
-	fmt.Printf("  (127.0.0.1 is a secure context, so WebTransport works without TLS on this control plane)\n")
-	return http.ListenAndServe(addr, mux)
+	return mux
 }
 
 type playerSession struct {
@@ -244,7 +251,7 @@ func (s *playerSession) handleToxics(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		s.mu.Lock()
-		out := append([]toxic(nil), s.toxics...)
+		out := append([]toxic{}, s.toxics...)
 		s.mu.Unlock()
 		respondJSON(w, out)
 	case http.MethodPost:

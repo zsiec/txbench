@@ -108,6 +108,24 @@ const shellCSS = `
   .runstage .runhead{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);margin-bottom:.3rem;}
   .runstage .runsub{font-size:.74rem;color:var(--muted);line-height:1.7;margin-bottom:1.3rem;max-width:60ch;}
   .runstage .launcher{margin-top:0;}
+  /* ── LIVE mode (embedded Prism player + toxic faders through the relay) ── */
+  .benchmode[data-mode="live"]{padding:0;height:100%;}
+  .livewrap{display:flex;flex-direction:column;height:100%;}
+  .livebar{display:flex;align-items:center;gap:1rem;padding:.7rem 1.2rem;border-bottom:1px solid var(--line);background:var(--panel);flex:0 0 auto;}
+  .livebar .livetitle{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--phos);white-space:nowrap;}
+  .livebar .livehint{font-size:.62rem;color:var(--muted);letter-spacing:.03em;}
+  .livestage{position:relative;flex:1 1 auto;min-height:0;background:#000;}
+  .liveframe{width:100%;height:100%;border:0;display:block;}
+  .liveboot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;text-align:center;color:var(--muted);padding:2rem;}
+  .liveboot .ic{font-size:2.7rem;color:var(--phos-dim);filter:drop-shadow(0 0 12px rgba(47,224,138,.3));}
+  .liveboot .ic.spin{animation:spin 1.1s linear infinite;}
+  .liveboot h2{color:var(--ink2);font-size:1.2rem;letter-spacing:.04em;margin:0;}
+  .liveboot p{font-size:.78rem;line-height:1.75;max-width:54ch;color:var(--muted);}
+  .liveboot .livego{margin-top:.5rem;font:inherit;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;
+                    padding:.55rem 1.15rem;border:1px solid var(--phos-dim);background:rgba(47,224,138,.07);color:var(--phos);cursor:pointer;border-radius:2px;transition:.12s;}
+  .liveboot .livego:hover{background:rgba(47,224,138,.16);box-shadow:0 0 20px -6px var(--phos);}
+  .liveboot .err{color:var(--red);}
+  @keyframes spin{to{transform:rotate(360deg);}}
   /* ── mode placeholders (richer modes land here next) ── */
   .bmph{max-width:640px;margin:13vh auto 0;text-align:center;color:var(--muted);padding:2rem;}
   .bmph .ic{font-size:2.6rem;color:var(--phos-dim);display:block;margin-bottom:1.1rem;filter:drop-shadow(0 0 12px rgba(47,224,138,.3));}
@@ -134,9 +152,15 @@ const shellRail = `
 // — cell inspector, live video tuning, resilience theater — fills these next).
 const shellModes = `
   <section class="benchmode" data-mode="cell" id="m-cell"></section>
-  <section class="benchmode" data-mode="live"><div class="bmph"><span class="ic">▶</span><h2>Live · tune the signal</h2>
-    <p>The armed cell runs on a real impair relay; drag the loss / burst / delay faders and watch every readout respond — delivery, the A/V-skew gauge, and the actual glass-to-glass <b>video freezing and desyncing</b> — then snapshot the live stack back into a committable scenario.</p>
-    <span class="soon">folds in -moqlive + -player</span></div></section>
+  <section class="benchmode" data-mode="live" id="m-live"><div class="livewrap">
+    <div class="livebar"><span class="livetitle">▶ Live · tune the signal</span>
+      <span class="livehint">drag the impairment faders (top-right of the player) — the real picture freezes &amp; desyncs through the relay</span></div>
+    <div class="livestage" id="livestage">
+      <div class="liveboot" id="liveboot"><span class="ic">▶</span><h2>Live session idle</h2>
+        <p>Boot Prism's real WebCodecs player with its decoded picture flowing through a swappable impair relay. Then drag loss / burst / delay and watch the actual rendered frames freeze, tear, and fall behind the audio — live.</p>
+        <button class="livego" id="livego">▶ Start live session</button></div>
+      <iframe class="liveframe" id="liveframe" allow="autoplay; fullscreen" hidden></iframe>
+    </div></div></section>
   <section class="benchmode" data-mode="theater"><div class="bmph"><span class="ic">◳</span><h2>Resilience Theater</h2>
     <p>The cross-protocol story as overlaid CI-banded resilience curves you scrub across severity: SRT/RIST ARQ rides out the burst while MoQ-over-QUIC HOL-collapses to <b>+104.7 s DESYNCED</b> — narrated, family-coloured, honest about the contribution-vs-downlink split.</p>
     <span class="soon">promotes the cross-protocol panel</span></div></section>
@@ -176,7 +200,7 @@ const shellJS = `
     cell.appendChild(stage);
     cellCoord=document.getElementById("cellcoord");
     stage.querySelector(".cellback").addEventListener("click", function(){ setMode("grid"); });
-    stage.querySelector(".cellarm").addEventListener("click", function(){ setMode("live"); });
+    stage.querySelector(".cellarm").addEventListener("click", function(){ setMode("live"); liveStart(); });
   }
   // ── Relocate the run-launcher into the RUN mode ──
   // buildLauncher() (in the dashboard IIFE) fills #launcher async once /api/run/
@@ -210,5 +234,23 @@ const shellJS = `
       if(location.hash.slice(1)!=="cell") setMode("cell"); // drill in on select
     }).observe(ro,{childList:true,subtree:true});
   }
+
+  // ── LIVE: boot the embedded player on demand (Prism video through the relay +
+  // toxic faders), then iframe it. Lazy + idempotent; pollable while warming up.
+  var liveBooting=false, liveUp=false;
+  function liveStart(){
+    if(liveUp||liveBooting) return; liveBooting=true;
+    var boot=document.getElementById("liveboot"), frame=document.getElementById("liveframe");
+    if(boot) boot.innerHTML='<span class="ic spin">◐</span><h2>Warming up the live pipeline…</h2>'+
+      '<p>Booting Prism, pushing the clip, and putting a relay in front of the WebTransport port — a few seconds.</p>';
+    (function poll(){
+      fetch("/api/live/start",{method:"POST"}).then(function(r){return r.json();}).then(function(s){
+        if(s.url){ liveUp=true; liveBooting=false; frame.src=s.url; frame.hidden=false; if(boot) boot.style.display="none"; }
+        else if(s.error){ liveBooting=false; if(boot) boot.innerHTML='<span class="ic err">⚠</span><h2 class="err">Live session unavailable</h2><p>'+s.error+'</p>'; }
+        else setTimeout(poll,1000);
+      }).catch(function(){ setTimeout(poll,1500); });
+    })();
+  }
+  var livego=document.getElementById("livego"); if(livego) livego.addEventListener("click", liveStart);
 })();
 `

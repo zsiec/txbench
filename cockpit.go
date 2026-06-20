@@ -67,6 +67,15 @@ type cockpit struct {
 	log     strings.Builder
 	done    bool
 	started time.Time
+
+	// LIVE mode: a lazily-booted embedded player session (Prism WebCodecs video
+	// through a relay + the toxic-fader control plane), served on its own port and
+	// iframed by the console.
+	liveMu       sync.Mutex
+	liveURL      string
+	liveErr      string
+	liveStarting bool
+	liveSess     *playerSession
 }
 
 // serveDashboard regenerates the aggregated dashboard from the current artifacts
