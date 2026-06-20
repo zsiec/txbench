@@ -328,6 +328,7 @@ func main() {
 	tier1Out := flag.String("rist-tier1", "", "run the Impair/Transit-WPT bit-deterministic RIST Tier-1 matrix; write artifacts to this dir")
 	dashOut := flag.String("dashboard", "", "aggregate the committed matrix.json artifacts into a unified Signal Bench dashboard.html in this dir")
 	builderAddr := flag.String("builder", "", "start the Scenario Composer authoring server on this address (e.g. :8099)")
+	liveAddr := flag.String("live", "", "start the Live Control console (real gosrt through a swappable relay) on this address (e.g. :8100)")
 	flag.Parse()
 
 	if *ristOut != "" {
@@ -373,6 +374,14 @@ func main() {
 	if *builderAddr != "" {
 		if err := runBuilder(*builderAddr); err != nil {
 			fmt.Fprintln(os.Stderr, "builder:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *liveAddr != "" {
+		if err := runLive(*liveAddr); err != nil {
+			fmt.Fprintln(os.Stderr, "live:", err)
 			os.Exit(1)
 		}
 		return
