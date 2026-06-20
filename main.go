@@ -330,6 +330,7 @@ func main() {
 	builderAddr := flag.String("builder", "", "start the Scenario Composer authoring server on this address (e.g. :8099)")
 	liveAddr := flag.String("live", "", "start the Live Control console (real gosrt through a swappable relay) on this address (e.g. :8100)")
 	moqOut := flag.String("moq", "", "run the Impair/Transit-WPT MoQ glass-to-glass matrix (Prism over raw QUIC through the relay); write artifacts to this dir")
+	moqrsOut := flag.String("moqrs", "", "run the Impair/Transit-WPT MoQ matrix for moq-rs/moq-lite (kixelated/moq behind the relay); write artifacts to this dir")
 	flag.Parse()
 
 	if *ristOut != "" {
@@ -391,6 +392,14 @@ func main() {
 	if *moqOut != "" {
 		if err := runMoQ(*moqOut); err != nil {
 			fmt.Fprintln(os.Stderr, "moq:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *moqrsOut != "" {
+		if err := runMoQRS(*moqrsOut); err != nil {
+			fmt.Fprintln(os.Stderr, "moqrs:", err)
 			os.Exit(1)
 		}
 		return

@@ -1,0 +1,246 @@
+{
+  "title": "Impair/Transit-WPT — MoQ glass-to-glass (moq-rs / moq-lite)",
+  "generated": "2026-06-20T15:18:14Z",
+  "libs": [
+    "moq-rs"
+  ],
+  "scenarios": [
+    "clean",
+    "downlink-1pct",
+    "downlink-burst",
+    "downlink-mild",
+    "downlink-severe"
+  ],
+  "results": [
+    {
+      "lib": "moq-rs",
+      "scenario": "clean",
+      "checks": [
+        {
+          "name": "protocol",
+          "verdict": 0,
+          "detail": "moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)"
+        },
+        {
+          "name": "session-established",
+          "verdict": 0,
+          "detail": "1 QUIC session(s), 2 subscription(s) up through the impaired path"
+        },
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "65 group(s) received glass-to-glass (0.3 Mbps)"
+        },
+        {
+          "name": "group-delivery",
+          "verdict": 0,
+          "detail": "baseline: 65 groups received, 0.3 Mbps"
+        },
+        {
+          "name": "group-loss",
+          "verdict": 0,
+          "detail": "0.0% of settled groups skipped (0 lost)"
+        }
+      ],
+      "metrics": {
+        "connections": 1,
+        "deliveredPct": 100,
+        "deliveredPctHi": 100,
+        "deliveredPctLo": 100,
+        "deliveredPctMean": 100,
+        "groupsLost": 0,
+        "groupsReceived": 65,
+        "lossPct": 0,
+        "recvMbps": 0.3,
+        "relayDropped": 0,
+        "reps": 3,
+        "sendMbps": 0,
+        "subscriptions": 2
+      }
+    },
+    {
+      "lib": "moq-rs",
+      "scenario": "downlink-mild",
+      "checks": [
+        {
+          "name": "protocol",
+          "verdict": 0,
+          "detail": "moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)"
+        },
+        {
+          "name": "session-established",
+          "verdict": 0,
+          "detail": "1 QUIC session(s), 2 subscription(s) up through the impaired path"
+        },
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "65 group(s) received glass-to-glass (0.3 Mbps)"
+        },
+        {
+          "name": "group-delivery",
+          "verdict": 0,
+          "detail": "throughput held: 100% of baseline groups (65 recv, 0.3 Mbps) under 1 relay drops"
+        },
+        {
+          "name": "group-loss",
+          "verdict": 0,
+          "detail": "0.0% of settled groups skipped (0 lost)"
+        }
+      ],
+      "metrics": {
+        "connections": 1,
+        "deliveredPct": 100,
+        "deliveredPctHi": 101.54,
+        "deliveredPctLo": 100,
+        "deliveredPctMean": 100.51,
+        "groupsLost": 0,
+        "groupsReceived": 65,
+        "lossPct": 0,
+        "recvMbps": 0.3,
+        "relayDropped": 1,
+        "reps": 3,
+        "sendMbps": 0,
+        "subscriptions": 2
+      }
+    },
+    {
+      "lib": "moq-rs",
+      "scenario": "downlink-1pct",
+      "checks": [
+        {
+          "name": "protocol",
+          "verdict": 0,
+          "detail": "moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)"
+        },
+        {
+          "name": "session-established",
+          "verdict": 0,
+          "detail": "1 QUIC session(s), 2 subscription(s) up through the impaired path"
+        },
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "65 group(s) received glass-to-glass (0.3 Mbps)"
+        },
+        {
+          "name": "group-delivery",
+          "verdict": 0,
+          "detail": "throughput held: 100% of baseline groups (65 recv, 0.3 Mbps) under 6 relay drops"
+        },
+        {
+          "name": "group-loss",
+          "verdict": 0,
+          "detail": "0.0% of settled groups skipped (0 lost)"
+        }
+      ],
+      "metrics": {
+        "connections": 1,
+        "deliveredPct": 100,
+        "deliveredPctHi": 101.54,
+        "deliveredPctLo": 83.08,
+        "deliveredPctMean": 94.87,
+        "groupsLost": 0,
+        "groupsReceived": 65,
+        "lossPct": 0,
+        "recvMbps": 0.3,
+        "relayDropped": 6,
+        "reps": 3,
+        "sendMbps": 0,
+        "subscriptions": 2
+      }
+    },
+    {
+      "lib": "moq-rs",
+      "scenario": "downlink-burst",
+      "checks": [
+        {
+          "name": "protocol",
+          "verdict": 0,
+          "detail": "moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)"
+        },
+        {
+          "name": "session-established",
+          "verdict": 0,
+          "detail": "1 QUIC session(s), 2 subscription(s) up through the impaired path"
+        },
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "62 group(s) received glass-to-glass (0.3 Mbps)"
+        },
+        {
+          "name": "group-delivery",
+          "verdict": 0,
+          "detail": "throughput held: 95% of baseline groups (62 recv, 0.3 Mbps) under 63 relay drops"
+        },
+        {
+          "name": "group-loss",
+          "verdict": 0,
+          "detail": "0.0% of settled groups skipped (0 lost)"
+        }
+      ],
+      "metrics": {
+        "connections": 1,
+        "deliveredPct": 95.38,
+        "deliveredPctHi": 96.92,
+        "deliveredPctLo": 95.38,
+        "deliveredPctMean": 95.9,
+        "groupsLost": 0,
+        "groupsReceived": 62,
+        "lossPct": 0,
+        "recvMbps": 0.3,
+        "relayDropped": 63,
+        "reps": 3,
+        "sendMbps": 0,
+        "subscriptions": 2
+      }
+    },
+    {
+      "lib": "moq-rs",
+      "scenario": "downlink-severe",
+      "checks": [
+        {
+          "name": "protocol",
+          "verdict": 0,
+          "detail": "moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)"
+        },
+        {
+          "name": "session-established",
+          "verdict": 0,
+          "detail": "1 QUIC session(s), 2 subscription(s) up through the impaired path"
+        },
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "12 group(s) received glass-to-glass (0.0 Mbps)"
+        },
+        {
+          "name": "group-delivery",
+          "verdict": 2,
+          "detail": "collapsed: only 18% of baseline groups (12 recv) under 161 relay drops"
+        },
+        {
+          "name": "group-loss",
+          "verdict": 0,
+          "detail": "0.0% of settled groups skipped (0 lost)"
+        }
+      ],
+      "metrics": {
+        "connections": 1,
+        "deliveredPct": 18.46,
+        "deliveredPctHi": 36.92,
+        "deliveredPctLo": 18.46,
+        "deliveredPctMean": 28.72,
+        "groupsLost": 0,
+        "groupsReceived": 12,
+        "lossPct": 0,
+        "recvMbps": 0,
+        "relayDropped": 161,
+        "reps": 3,
+        "sendMbps": 0,
+        "subscriptions": 2
+      }
+    }
+  ]
+}
