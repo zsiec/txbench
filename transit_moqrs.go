@@ -53,11 +53,13 @@ const (
 	moqrsReps       = 3     // bootstrap-CI reps (Tier-2 is distribution-reproducible)
 	moqrsBroadcasts = "2"   // publisher tracks; subscriber pulls all of them
 	moqrsFPS        = "30"
-	// Deliberately LOW bitrate (~0.3 Mbps total): the goal is to isolate the
-	// impairment's effect on delivery, not to saturate the naive per-packet relay
-	// datapath (PLAN P0.f). At high bitrate the relay forwarding becomes the
-	// bottleneck and a 10 ms delay alone collapses throughput, masking the actual
-	// loss response. ~2.7 groups/sec/track keeps the group count usable for loss %.
+	// Deliberately LOW bitrate (~0.3 Mbps total) to isolate the impairment's
+	// effect on delivery. This was originally forced by the OLD per-packet relay
+	// datapath saturating at high bitrate (a 10 ms delay alone collapsed
+	// throughput). The relay is now hardened (PLAN P0.f: timer-heap egress +
+	// pooled buffers, self-overhead <3%), so a higher, Prism-comparable bitrate is
+	// now viable — re-tuning this for a fairer head-to-head is a tracked follow-on.
+	// ~2.7 groups/sec/track keeps the group count usable for loss %.
 	moqrsFrameSize = "600"
 	moqrsGroupSize = "10"
 )

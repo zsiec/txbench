@@ -154,9 +154,11 @@ const moqReps = 2
 //	                                 wireless/mobile-handover burst (the GE model,
 //	                                 netem gemodel vocabulary).
 //
-// The absolute severity also reflects the current naive per-packet relay datapath
-// (PLAN P0.f: batched syscalls / timer-wheel egress are pending) — calibrating
-// Tier-2 relay overhead is a tracked open item; the A/V-sync *mechanism* is sound.
+// The relay datapath is now hardened (PLAN P0.f: timer-heap egress + pooled
+// buffers, gated self-overhead <3% of injected delay), so the collapse is the
+// QUIC HOL-blocking under loss+delay, not relay overhead. (These committed
+// artifacts were generated before the hardening; a refresh is a tracked
+// follow-on.) The A/V-sync *mechanism* is sound regardless.
 func moqScenarios() []struct {
 	name string
 	sc   iscn.Scenario
