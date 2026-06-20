@@ -1,0 +1,135 @@
+{
+  "title": "Impair/Transit-WPT — MoQ glass-to-glass (Prism)",
+  "generated": "2026-06-20T14:12:27Z",
+  "libs": [
+    "prism-moq"
+  ],
+  "scenarios": [
+    "clean",
+    "downlink-1pct",
+    "downlink-5pct",
+    "downlink-burst"
+  ],
+  "results": [
+    {
+      "lib": "prism-moq",
+      "scenario": "clean",
+      "checks": [
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "469 video object(s) delivered glass-to-glass"
+        },
+        {
+          "name": "keyframe-delivery",
+          "verdict": 0,
+          "detail": "10 keyframe group(s) delivered (decodable; late-joiners can start), first at 0 ms"
+        },
+        {
+          "name": "glass-to-glass-delivery",
+          "verdict": 0,
+          "detail": "baseline: 469 objects, 10 keyframes, 5.2 Mbps"
+        }
+      ],
+      "metrics": {
+        "bitrateMbps": 5.2,
+        "deliveredPct": 100,
+        "firstKeyframeMs": 0.02,
+        "groupsDelivered": 10,
+        "keyframes": 10,
+        "objectsDelivered": 469,
+        "relayDropped": 0
+      }
+    },
+    {
+      "lib": "prism-moq",
+      "scenario": "downlink-1pct",
+      "checks": [
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "136 video object(s) delivered glass-to-glass"
+        },
+        {
+          "name": "keyframe-delivery",
+          "verdict": 0,
+          "detail": "6 keyframe group(s) delivered (decodable; late-joiners can start), first at 154 ms"
+        },
+        {
+          "name": "glass-to-glass-delivery",
+          "verdict": 1,
+          "detail": "degraded but survived: 29% of baseline objects (136, 2.7 Mbps) under 32 downlink drops — recovery + 154 ms startup ate the live budget"
+        }
+      ],
+      "metrics": {
+        "bitrateMbps": 2.71,
+        "deliveredPct": 29,
+        "firstKeyframeMs": 153.82,
+        "groupsDelivered": 6,
+        "keyframes": 6,
+        "objectsDelivered": 136,
+        "relayDropped": 32
+      }
+    },
+    {
+      "lib": "prism-moq",
+      "scenario": "downlink-burst",
+      "checks": [
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "61 video object(s) delivered glass-to-glass"
+        },
+        {
+          "name": "keyframe-delivery",
+          "verdict": 0,
+          "detail": "2 keyframe group(s) delivered (decodable; late-joiners can start), first at 1420 ms"
+        },
+        {
+          "name": "glass-to-glass-delivery",
+          "verdict": 2,
+          "detail": "glass-to-glass collapsed: only 13% of baseline objects (61) under 105 downlink drops, 1420 ms startup (handshake stalled by downlink loss)"
+        }
+      ],
+      "metrics": {
+        "bitrateMbps": 1.35,
+        "deliveredPct": 13.01,
+        "firstKeyframeMs": 1419.74,
+        "groupsDelivered": 3,
+        "keyframes": 2,
+        "objectsDelivered": 61,
+        "relayDropped": 105
+      }
+    },
+    {
+      "lib": "prism-moq",
+      "scenario": "downlink-5pct",
+      "checks": [
+        {
+          "name": "media-flowed",
+          "verdict": 0,
+          "detail": "45 video object(s) delivered glass-to-glass"
+        },
+        {
+          "name": "keyframe-delivery",
+          "verdict": 0,
+          "detail": "1 keyframe group(s) delivered (decodable; late-joiners can start), first at 1791 ms"
+        },
+        {
+          "name": "glass-to-glass-delivery",
+          "verdict": 2,
+          "detail": "glass-to-glass collapsed: only 10% of baseline objects (45) under 56 downlink drops, 1791 ms startup (handshake stalled by downlink loss)"
+        }
+      ],
+      "metrics": {
+        "bitrateMbps": 0.76,
+        "deliveredPct": 9.59,
+        "firstKeyframeMs": 1791.24,
+        "groupsDelivered": 1,
+        "keyframes": 1,
+        "objectsDelivered": 45,
+        "relayDropped": 56
+      }
+    }
+  ]
+}

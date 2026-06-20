@@ -30,6 +30,8 @@ func runDashboard(outDir string) error {
 			"Real ristgo column FEC through an ARQ-isolated relay (RTCP swallowed). Delivery and the implementation's FEC-recovered count are cross-checked against the matrix recoverability model — over-claiming is a FAIL."},
 		{"testdata/tier1/matrix.json", "RIST Tier-1 — white-box (bit-deterministic)", T1,
 			"IMPAIR's seeded engine decides the losses; ristgo's REAL flow core recovers them over a virtual clock — no sockets, no wall clock. Byte-identical run to run, golden-gated. The four RIST delivery invariants, asserted from ground truth."},
+		{"testdata/moq/matrix.json", "MoQ — glass-to-glass (Prism)", T2,
+			"Real Prism MoQ media (SRT ingest → demux → MoQ-over-QUIC) pulled by a headless Go subscriber THROUGH the impair relay. The media plane is opaque (encrypted QUIC), so the verdict is glass-to-glass QoE — did the picture survive — from frames/keyframes delivered vs a clean baseline, downlink loss only. The same seeded relay now grades SRT, RIST, and MoQ."},
 	}
 
 	var sections []ireport.DashboardSection

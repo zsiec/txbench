@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impair/Transit-WPT — MoQ glass-to-glass (Prism)</title>
+<style>
+  :root {
+    --pass: #1b873f; --warn: #b8860b; --fail: #c1121f;
+    --unsupported: #6b7280; --error: #7a0d12; --none: #d1d5db;
+    --bg: #0f1115; --panel: #181b22; --ink: #e7e9ee; --muted: #9aa3b2;
+    --grid: #2a2f3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem;
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+  .generated { color: var(--muted); margin: 0 0 1.5rem; font-size: .85rem; }
+  .legend { display: flex; gap: .75rem; flex-wrap: wrap; margin: 0 0 1.5rem; }
+  .legend .chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--muted); }
+  .legend .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; max-width: 100%; }
+  th, td { border: 1px solid var(--grid); padding: 0; text-align: center; }
+  thead th {
+    background: var(--panel); color: var(--ink); padding: .6rem .8rem;
+    font-weight: 600; position: sticky; top: 0; z-index: 2;
+  }
+  thead th.corner { text-align: left; }
+  tbody th.scenario {
+    background: var(--panel); text-align: left; padding: .6rem .8rem;
+    font-weight: 600; white-space: nowrap; position: sticky; left: 0; z-index: 1;
+  }
+  td.cell { min-width: 120px; }
+  details { margin: 0; }
+  summary {
+    list-style: none; cursor: pointer; padding: .7rem .8rem;
+    font-weight: 700; letter-spacing: .02em; color: #fff;
+    display: block;
+  }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary { box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+  .v-pass        > summary, .swatch.v-pass        { background: var(--pass); }
+  .v-warn        > summary, .swatch.v-warn        { background: var(--warn); }
+  .v-fail        > summary, .swatch.v-fail        { background: var(--fail); }
+  .v-unsupported > summary, .swatch.v-unsupported { background: var(--unsupported); }
+  .v-error       > summary, .swatch.v-error       { background: var(--error); }
+  td.v-none { background: repeating-linear-gradient(45deg, transparent, transparent 6px, rgba(255,255,255,.04) 6px, rgba(255,255,255,.04) 12px); color: var(--muted); padding: .7rem .8rem; }
+  .detail { padding: .6rem .8rem; background: var(--panel); text-align: left; color: var(--ink); }
+  .detail ul { margin: 0; padding: 0; list-style: none; }
+  .detail li { padding: .15rem 0; display: flex; gap: .5rem; align-items: baseline; }
+  .badge { font-size: .65rem; font-weight: 700; padding: .1rem .35rem; border-radius: 3px; color: #fff; white-space: nowrap; }
+  .badge.v-pass { background: var(--pass); }
+  .badge.v-warn { background: var(--warn); }
+  .badge.v-fail { background: var(--fail); }
+  .badge.v-unsupported { background: var(--unsupported); }
+  .badge.v-error { background: var(--error); }
+  .cname { font-weight: 600; }
+  .cdetail { color: var(--muted); }
+  .metrics { margin-top: .5rem; border-top: 1px solid var(--grid); padding-top: .4rem; }
+  .metrics .m { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .metrics .m .mk { color: var(--ink); }
+  .err { margin-top: .5rem; color: #ff9aa0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+</style>
+</head>
+<body>
+  <h1>Impair/Transit-WPT — MoQ glass-to-glass (Prism)</h1>
+  <p class="generated">Generated: 2026-06-20T14:12:27Z</p>
+
+  <div class="legend">
+    <span class="chip"><span class="swatch v-pass"></span>PASS</span><span class="chip"><span class="swatch v-warn"></span>WARN</span><span class="chip"><span class="swatch v-fail"></span>FAIL</span><span class="chip"><span class="swatch v-unsupported"></span>UNSUPPORTED</span><span class="chip"><span class="swatch v-error"></span>ERROR</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="corner">Scenario \ Library</th>
+        <th>prism-moq</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <th class="scenario">clean</th>
+        
+        
+        <td class="cell">
+          <details title="prism-moq / clean: PASS
+  PASS media-flowed — 469 video object(s) delivered glass-to-glass
+  PASS keyframe-delivery — 10 keyframe group(s) delivered (decodable; late-joiners can start), first at 0 ms
+  PASS glass-to-glass-delivery — baseline: 469 objects, 10 keyframes, 5.2 Mbps">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">media-flowed</span>
+                  <span class="cdetail">— 469 video object(s) delivered glass-to-glass</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">keyframe-delivery</span>
+                  <span class="cdetail">— 10 keyframe group(s) delivered (decodable; late-joiners can start), first at 0 ms</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">glass-to-glass-delivery</span>
+                  <span class="cdetail">— baseline: 469 objects, 10 keyframes, 5.2 Mbps</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">bitrateMbps</span><span>5.2</span></div><div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>0.02</span></div><div class="m"><span class="mk">groupsDelivered</span><span>10</span></div><div class="m"><span class="mk">keyframes</span><span>10</span></div><div class="m"><span class="mk">objectsDelivered</span><span>469</span></div><div class="m"><span class="mk">relayDropped</span><span>0</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">downlink-1pct</th>
+        
+        
+        <td class="cell">
+          <details title="prism-moq / downlink-1pct: WARN
+  PASS media-flowed — 136 video object(s) delivered glass-to-glass
+  PASS keyframe-delivery — 6 keyframe group(s) delivered (decodable; late-joiners can start), first at 154 ms
+  WARN glass-to-glass-delivery — degraded but survived: 29% of baseline objects (136, 2.7 Mbps) under 32 downlink drops — recovery &#43; 154 ms startup ate the live budget">
+            <summary class="v-warn">WARN</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">media-flowed</span>
+                  <span class="cdetail">— 136 video object(s) delivered glass-to-glass</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">keyframe-delivery</span>
+                  <span class="cdetail">— 6 keyframe group(s) delivered (decodable; late-joiners can start), first at 154 ms</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-warn">WARN</span>
+                  <span class="cname">glass-to-glass-delivery</span>
+                  <span class="cdetail">— degraded but survived: 29% of baseline objects (136, 2.7 Mbps) under 32 downlink drops — recovery &#43; 154 ms startup ate the live budget</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">bitrateMbps</span><span>2.71</span></div><div class="m"><span class="mk">deliveredPct</span><span>29</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>153.82</span></div><div class="m"><span class="mk">groupsDelivered</span><span>6</span></div><div class="m"><span class="mk">keyframes</span><span>6</span></div><div class="m"><span class="mk">objectsDelivered</span><span>136</span></div><div class="m"><span class="mk">relayDropped</span><span>32</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">downlink-5pct</th>
+        
+        
+        <td class="cell">
+          <details title="prism-moq / downlink-5pct: FAIL
+  PASS media-flowed — 45 video object(s) delivered glass-to-glass
+  PASS keyframe-delivery — 1 keyframe group(s) delivered (decodable; late-joiners can start), first at 1791 ms
+  FAIL glass-to-glass-delivery — glass-to-glass collapsed: only 10% of baseline objects (45) under 56 downlink drops, 1791 ms startup (handshake stalled by downlink loss)">
+            <summary class="v-fail">FAIL</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">media-flowed</span>
+                  <span class="cdetail">— 45 video object(s) delivered glass-to-glass</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">keyframe-delivery</span>
+                  <span class="cdetail">— 1 keyframe group(s) delivered (decodable; late-joiners can start), first at 1791 ms</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-fail">FAIL</span>
+                  <span class="cname">glass-to-glass-delivery</span>
+                  <span class="cdetail">— glass-to-glass collapsed: only 10% of baseline objects (45) under 56 downlink drops, 1791 ms startup (handshake stalled by downlink loss)</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">bitrateMbps</span><span>0.76</span></div><div class="m"><span class="mk">deliveredPct</span><span>9.59</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>1791.24</span></div><div class="m"><span class="mk">groupsDelivered</span><span>1</span></div><div class="m"><span class="mk">keyframes</span><span>1</span></div><div class="m"><span class="mk">objectsDelivered</span><span>45</span></div><div class="m"><span class="mk">relayDropped</span><span>56</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">downlink-burst</th>
+        
+        
+        <td class="cell">
+          <details title="prism-moq / downlink-burst: FAIL
+  PASS media-flowed — 61 video object(s) delivered glass-to-glass
+  PASS keyframe-delivery — 2 keyframe group(s) delivered (decodable; late-joiners can start), first at 1420 ms
+  FAIL glass-to-glass-delivery — glass-to-glass collapsed: only 13% of baseline objects (61) under 105 downlink drops, 1420 ms startup (handshake stalled by downlink loss)">
+            <summary class="v-fail">FAIL</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">media-flowed</span>
+                  <span class="cdetail">— 61 video object(s) delivered glass-to-glass</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">keyframe-delivery</span>
+                  <span class="cdetail">— 2 keyframe group(s) delivered (decodable; late-joiners can start), first at 1420 ms</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-fail">FAIL</span>
+                  <span class="cname">glass-to-glass-delivery</span>
+                  <span class="cdetail">— glass-to-glass collapsed: only 13% of baseline objects (61) under 105 downlink drops, 1420 ms startup (handshake stalled by downlink loss)</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">bitrateMbps</span><span>1.35</span></div><div class="m"><span class="mk">deliveredPct</span><span>13.01</span></div><div class="m"><span class="mk">firstKeyframeMs</span><span>1419.74</span></div><div class="m"><span class="mk">groupsDelivered</span><span>3</span></div><div class="m"><span class="mk">keyframes</span><span>2</span></div><div class="m"><span class="mk">objectsDelivered</span><span>61</span></div><div class="m"><span class="mk">relayDropped</span><span>105</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+    </tbody>
+  </table>
+</body>
+</html>

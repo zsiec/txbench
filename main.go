@@ -329,6 +329,7 @@ func main() {
 	dashOut := flag.String("dashboard", "", "aggregate the committed matrix.json artifacts into a unified Signal Bench dashboard.html in this dir")
 	builderAddr := flag.String("builder", "", "start the Scenario Composer authoring server on this address (e.g. :8099)")
 	liveAddr := flag.String("live", "", "start the Live Control console (real gosrt through a swappable relay) on this address (e.g. :8100)")
+	moqOut := flag.String("moq", "", "run the Impair/Transit-WPT MoQ glass-to-glass matrix (Prism over raw QUIC through the relay); write artifacts to this dir")
 	flag.Parse()
 
 	if *ristOut != "" {
@@ -382,6 +383,14 @@ func main() {
 	if *liveAddr != "" {
 		if err := runLive(*liveAddr); err != nil {
 			fmt.Fprintln(os.Stderr, "live:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *moqOut != "" {
+		if err := runMoQ(*moqOut); err != nil {
+			fmt.Fprintln(os.Stderr, "moq:", err)
 			os.Exit(1)
 		}
 		return
