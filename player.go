@@ -85,9 +85,10 @@ func playerMux(sess *playerSession) *http.ServeMux {
 }
 
 type playerSession struct {
-	relay         contribRelay // the live-tunable impaired contribution relay (faders)
-	proto         string       // contribution protocol: "srt" | "rist"
-	wtPort        int          // Prism's real WebTransport port — the CLEAN downlink the browser connects to
+	relay         contribRelay // the live-tunable impaired relay (faders)
+	proto         string       // transport under test: "srt" | "rist" | "moq"
+	deliveryAddr  string       // addr the browser dials (cert-hash): clean WT, or the downlink relay for MoQ
+	wtPort        int          // Prism's real WebTransport port
 	prismAPI      *url.URL     // Prism's HTTPS API base
 	webDir        string
 	prism         *exec.Cmd
@@ -141,20 +142,35 @@ func startPlayer(prismBin, ts, webDir, proto string) (*playerSession, error) {
 	}
 	time.Sleep(1 * time.Second)
 
-	// Run the impaired contribution leg (first mile); its recovered TS feeds
-	// Prism's stdin. The faders impair the uplink the transport must defend, while
-	// the MoQ downlink to the browser stays clean.
+	// Wire the impaired leg for the chosen transport. SRT/RIST impair the
+	// CONTRIBUTION (relay upstream of Prism, recovered TS into stdin, clean
+	// downlink); MoQ impairs the DELIVERY (clean contribution into stdin, relay on
+	// the WebTransport downlink the browser connects through).
 	ctx, cancel := context.WithCancel(context.Background())
-	relay, contribClose, err := startContribution(ctx, proto, ts, stdin)
+	cleanEng, err := iscn.Build(iscn.Scenario{Seed: 0xC0FFEE})
 	if err != nil {
 		cancel()
 		killProc(prism)
-		return nil, fmt.Errorf("%s contribution: %w", proto, err)
+		return nil, err
+	}
+	var relay contribRelay
+	var contribClose func()
+	deliveryAddr := fmt.Sprintf(":%d", wtPort) // clean downlink (contribution modes)
+	if proto == "moq" {
+		relay, deliveryAddr, contribClose, err = startMoQDelivery(ctx, cleanEng, wtPort, ts, stdin)
+	} else {
+		relay, contribClose, err = startContribution(ctx, proto, ts, stdin)
+	}
+	if err != nil {
+		cancel()
+		killProc(prism)
+		return nil, fmt.Errorf("%s leg: %w", proto, err)
 	}
 
 	apiURL, _ := url.Parse(fmt.Sprintf("https://127.0.0.1:%d", apiPort))
 	return &playerSession{
-		relay: relay, proto: proto, wtPort: wtPort, prismAPI: apiURL, webDir: webDir,
+		relay: relay, proto: proto, deliveryAddr: deliveryAddr, wtPort: wtPort,
+		prismAPI: apiURL, webDir: webDir,
 		prism: prism, prismStdin: stdin, contribCancel: cancel, contribClose: contribClose,
 	}, nil
 }
@@ -192,7 +208,7 @@ func (s *playerSession) handleCertHash(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "cert-hash decode", http.StatusBadGateway)
 		return
 	}
-	ch["addr"] = fmt.Sprintf(":%d", s.wtPort) // <- browser connects to Prism's clean WebTransport downlink
+	ch["addr"] = s.deliveryAddr // clean WT (SRT/RIST) or the downlink relay (MoQ)
 	respondJSON(w, ch)
 }
 
@@ -214,7 +230,8 @@ func (s *playerSession) serveWeb(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "index", http.StatusInternalServerError)
 			return
 		}
-		html := strings.Replace(string(b), "</body>", playerOverlay+"</body>", 1)
+		overlay := strings.Replace(playerOverlay, "__LEG__", contribLeg(s.proto), 1)
+		html := strings.Replace(string(b), "</body>", overlay+"</body>", 1)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = io.WriteString(w, html)
 		return
@@ -229,9 +246,13 @@ func (s *playerSession) scenarioLocked() iscn.Scenario {
 	for i, t := range s.toxics {
 		stages[i] = t.stage()
 	}
-	// Impair C2S — the contribution forward path (srt-push -> Prism). The S2C
-	// return path (Prism's SRT ACK/NAK back to the sender) stays clean so the
-	// transport's ARQ can actually recover, the way a real uplink degrades.
+	if s.proto == "moq" {
+		// Impair S2C — the MoQ downlink media (Prism -> browser); the QUIC ACK
+		// uplink stays clean, so the collapse is QUIC's HOL-blocking, not starvation.
+		return iscn.Scenario{Name: "player-snapshot", Seed: 0xC0FFEE, S2C: stages}
+	}
+	// Impair C2S — the contribution forward path (sender -> Prism). The ARQ return
+	// path (Prism -> sender) stays clean so the transport can actually recover.
 	return iscn.Scenario{Name: "player-snapshot", Seed: 0xC0FFEE, C2S: stages}
 }
 

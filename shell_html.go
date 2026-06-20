@@ -162,9 +162,9 @@ const shellModes = `
   <section class="benchmode" data-mode="cell" id="m-cell"></section>
   <section class="benchmode" data-mode="live" id="m-live"><div class="livewrap">
     <div class="livebar"><span class="livetitle">▶ Live · tune the signal</span>
-      <span class="liveproto" id="liveproto"><span class="lplabel">contribution</span>
-        <button class="lpbtn on" data-proto="srt">SRT</button><button class="lpbtn" data-proto="rist">RIST</button></span>
-      <span class="livehint">faders impair the selected contribution (the first mile) — the transport's ARQ recovers until you exceed its budget, then the picture breaks; the MoQ downlink stays clean</span></div>
+      <span class="liveproto" id="liveproto"><span class="lplabel">impair</span>
+        <button class="lpbtn on" data-proto="srt">SRT</button><button class="lpbtn" data-proto="rist">RIST</button><button class="lpbtn" data-proto="moq">MoQ</button></span>
+      <span class="livehint" id="livehint">faders impair the SRT contribution (first mile) — gosrt's ARQ recovers until you exceed its budget; the MoQ downlink stays clean</span></div>
     <div class="livestage" id="livestage">
       <div class="liveboot" id="liveboot"><span class="ic">▶</span><h2>Live session idle</h2>
         <p>Boot Prism's real WebCodecs player with its decoded picture flowing through a swappable impair relay. Then drag loss / burst / delay and watch the actual rendered frames freeze, tear, and fall behind the audio — live.</p>
@@ -258,10 +258,16 @@ const shellJS = `
   // contribution leg in the selected protocol; switching protocol re-arms the
   // pipeline. Pollable while warming up; a newer selection supersedes the poll.
   var liveUp=false, liveProto="srt";
+  var liveHints={
+    srt:"faders impair the SRT contribution (first mile) — gosrt's ARQ recovers until you exceed its budget; the MoQ downlink stays clean",
+    rist:"faders impair the RIST contribution (first mile) — ristgo's ARQ recovers until you exceed its budget; the MoQ downlink stays clean",
+    moq:"faders impair the MoQ delivery (downlink) — QUIC's reliable streams HOL-block under burst, the picture collapses & desyncs; the contribution is clean"
+  };
   function liveStart(proto){
     if(proto) liveProto=proto;
     var myProto=liveProto, boot=document.getElementById("liveboot"), frame=document.getElementById("liveframe");
     document.querySelectorAll(".lpbtn").forEach(function(b){ b.classList.toggle("on", b.dataset.proto===liveProto); });
+    var hint=document.getElementById("livehint"); if(hint) hint.textContent=liveHints[liveProto]||liveHints.srt;
     liveUp=false;
     if(frame) frame.hidden=true;
     if(boot){ boot.style.display=""; boot.innerHTML='<span class="ic spin">◐</span><h2>Arming the '+myProto.toUpperCase()+' contribution…</h2>'+

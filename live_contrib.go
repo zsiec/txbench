@@ -22,11 +22,13 @@ import (
 // SRT uses gosrt (the generic single-flow relay); RIST uses ristgo (the even/odd
 // relay). Both impair C2S (the forward media) so the ARQ return path stays clean.
 
-// contribProtos are the selectable contribution protocols — the two with ready
-// in-process Go sender/receiver transports. Others are graded headless in the GRID.
-var contribProtos = []struct{ key, label, impl string }{
-	{"srt", "SRT", "gosrt"},
-	{"rist", "RIST", "ristgo"},
+// contribProtos are the selectable LIVE transports. SRT/RIST stress the
+// CONTRIBUTION first mile (ARQ defends it); MoQ stresses the DELIVERY downlink
+// (no recovery in the live window). Each isolates one transport on its leg.
+var contribProtos = []struct{ key, label, impl, leg string }{
+	{"srt", "SRT", "gosrt", "contribution"},
+	{"rist", "RIST", "ristgo", "contribution"},
+	{"moq", "MoQ", "prism", "delivery"},
 }
 
 func contribLabel(key string) string {
@@ -36,6 +38,16 @@ func contribLabel(key string) string {
 		}
 	}
 	return "SRT"
+}
+
+// contribLeg returns the impaired leg ("contribution"|"delivery") for proto.
+func contribLeg(key string) string {
+	for _, p := range contribProtos {
+		if p.key == key {
+			return p.leg
+		}
+	}
+	return "contribution"
 }
 
 func validContribProto(key string) bool {
@@ -85,6 +97,22 @@ func startContribution(ctx context.Context, proto, ts string, dst io.Writer) (co
 		return startRistContribution(ctx, clean, ts, dst)
 	}
 	return startSrtContribution(ctx, clean, ts, dst)
+}
+
+// startMoQDelivery: the inverse topology — a CLEAN contribution (ts streamed
+// straight into dst/Prism) and an IMPAIRED MoQ downlink relay in front of Prism's
+// WebTransport port. The browser connects THROUGH the relay (cert-hash returns
+// the returned addr), so the faders stress the delivery network; QUIC's reliable
+// streams HOL-block under burst with no recovery in the live window. Returns the
+// relay, the addr the browser dials, and a teardown.
+func startMoQDelivery(ctx context.Context, eng *iengine.Engine, wtPort int, ts string, dst io.Writer) (contribRelay, string, func(), error) {
+	go ristPushLoop(ctx, dst, ts, moqRateBytesPerSec) // clean contribution into Prism
+	rl, err := irelay.New(eng, fmt.Sprintf("127.0.0.1:%d", wtPort), nil)
+	if err != nil {
+		return nil, "", nil, fmt.Errorf("moq downlink relay: %w", err)
+	}
+	closer := func() { rl.Close() }
+	return srtContribRelay{rl}, portOnly(rl.Addr()), closer, nil
 }
 
 // startSrtContribution: gosrt sender -> impaired single-flow relay -> gosrt
