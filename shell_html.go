@@ -102,6 +102,12 @@ const shellCSS = `
   .benchmode[data-mode="cell"] .ro-empty{padding:3.5rem 1rem;text-align:center;line-height:1.9;}
   /* GRID mode: with the readout promoted out, the matrices take the full width */
   .benchmode#m-grid .deck{display:block;}
+  /* ── RUN mode (the launcher, relocated into its own stage) ── */
+  .benchmode[data-mode="run"]{padding:1.7rem 1.7rem 3rem;}
+  .runstage{max-width:880px;margin:0 auto;}
+  .runstage .runhead{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);margin-bottom:.3rem;}
+  .runstage .runsub{font-size:.74rem;color:var(--muted);line-height:1.7;margin-bottom:1.3rem;max-width:60ch;}
+  .runstage .launcher{margin-top:0;}
   /* ── mode placeholders (richer modes land here next) ── */
   .bmph{max-width:640px;margin:13vh auto 0;text-align:center;color:var(--muted);padding:2rem;}
   .bmph .ic{font-size:2.6rem;color:var(--phos-dim);display:block;margin-bottom:1.1rem;filter:drop-shadow(0 0 12px rgba(47,224,138,.3));}
@@ -137,6 +143,7 @@ const shellModes = `
   <section class="benchmode" data-mode="compose"><div class="bmph"><span class="ic">✎</span><h2>Compose · author cold</h2>
     <p>The Scenario Composer's per-packet decision strip from the <i>deterministic</i> engine — author an impairment cold, see the realized fate of every packet (forward height ∝ delay, red = drop, GE bursts as red clusters), then send it straight into the LIVE chain.</p>
     <span class="soon">folds in -builder</span></div></section>
+  <section class="benchmode" data-mode="run" id="m-run"></section>
 `
 
 // shellJS wires the rail (instant CSS-swap mode switching, hash-routed) and the
@@ -170,6 +177,16 @@ const shellJS = `
     cellCoord=document.getElementById("cellcoord");
     stage.querySelector(".cellback").addEventListener("click", function(){ setMode("grid"); });
     stage.querySelector(".cellarm").addEventListener("click", function(){ setMode("live"); });
+  }
+  // ── Relocate the run-launcher into the RUN mode ──
+  // buildLauncher() (in the dashboard IIFE) fills #launcher async once /api/run/
+  // targets responds; it targets the node by id, so moving it here is safe.
+  var launcher=document.getElementById("launcher"), runPanel=document.getElementById("m-run");
+  if(launcher && runPanel){
+    var rwrap=document.createElement("div"); rwrap.className="runstage";
+    rwrap.innerHTML='<div class="runhead">Run</div><div class="runsub">Launch any capability matrix as a subprocess against the seeded relay and watch its console stream; the grid reloads with fresh verdicts when it finishes.</div>';
+    rwrap.appendChild(launcher); launcher.style.display="";
+    runPanel.appendChild(rwrap);
   }
   setMode((location.hash||"#grid").slice(1)||"grid");
 
