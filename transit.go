@@ -14,15 +14,52 @@ import (
 	ireport "github.com/zsiec/impair/report"
 	ires "github.com/zsiec/impair/result"
 	iscn "github.com/zsiec/impair/scenario"
+	istat "github.com/zsiec/impair/stat"
 	iwire "github.com/zsiec/impair/wire"
 )
+
+// runRepeated runs reps cells and returns the worst-verdict rep (so any FAIL
+// surfaces) annotated with a bootstrap CI on delivery% across the reps.
+func runRepeated(t transport, base scenario, pn string, sc iscn.Scenario, reps int) ires.Result {
+	rr := make([]ires.Result, 0, reps)
+	var samples []float64
+	for i := 0; i < reps; i++ {
+		r := runTransitCell(t, base, pn, sc, 0)
+		rr = append(rr, r)
+		if r.Err == "" {
+			if d, ok := r.Metrics["deliveryPct"]; ok {
+				samples = append(samples, d)
+			}
+		}
+	}
+	rep := rr[0]
+	for _, r := range rr[1:] {
+		if r.Verdict() > rep.Verdict() {
+			rep = r
+		}
+	}
+	if len(samples) > 0 {
+		ci := istat.BootstrapMeanCI(samples, 0.025, 2000, 1)
+		if rep.Metrics == nil {
+			rep.Metrics = map[string]float64{}
+		}
+		rep.Metrics["deliveryPctMean"] = ci.Mean
+		rep.Metrics["deliveryPctLo"] = ci.Lo
+		rep.Metrics["deliveryPctHi"] = ci.Hi
+		rep.Metrics["reps"] = float64(len(rr))
+	}
+	return rep
+}
 
 // runTransit is the P1 thesis vertical: drive each real SRT stack through the
 // deterministic impair engine (as a UDP relay), observe the SRT wire, grade with
 // the protocol-aware oracle, and emit the static conformance matrix.
-func runTransit(outDir string) error {
+func runTransit(outDir string, reps int) error {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
+	}
+	if reps < 1 {
+		reps = 1
 	}
 	libs := []transport{gosrtTransport{}, srtgoTransport{}}
 	// SUT base config: plain live SRT, 1316B payload, 120ms TSBPD budget. The
@@ -33,21 +70,28 @@ func runTransit(outDir string) error {
 	profiles := iscn.Examples()
 
 	var results []ires.Result
+	emit := func(r ires.Result) {
+		results = append(results, r)
+		fmt.Printf("%-10s %-14s -> %-11s %s\n", r.Lib, r.Scenario, r.Verdict(), checkSummary(r))
+	}
 	for _, pn := range profileNames {
 		sc, ok := profiles[pn]
 		if !ok {
 			return fmt.Errorf("unknown impair profile %q", pn)
 		}
+		// Tier-2 Go SUTs: reps with a bootstrap CI on delivery (distribution-
+		// reproducible results -> a bounded verdict, not a single point).
 		for _, t := range libs {
-			r := runTransitCell(t, base, pn, sc)
-			results = append(results, r)
-			fmt.Printf("%-7s %-14s -> %-11s %s\n", t.name(), pn, r.Verdict(), checkSummary(r))
+			emit(runRepeated(t, base, pn, sc, reps))
 		}
-		// Reference C++ libsrt as a black-box (opaque) Tier-2 SUT — graded from
-		// the wire alone (no application-level delivery instrumentation).
-		lr := runTransitLibsrt(pn, sc)
-		results = append(results, lr)
-		fmt.Printf("%-7s %-14s -> %-11s %s\n", "libsrt", pn, lr.Verdict(), checkSummary(lr))
+		// Reference C++ libsrt as a black-box (opaque) SUT — graded from the wire
+		// alone, single rep (subprocess is slow).
+		emit(runTransitLibsrt(pn, sc))
+		// Negative control: a real SUT with harness-injected receiver corruption,
+		// proving the oracle bites (delivery-integrity must FAIL).
+		bc := runTransitCell(srtgoTransport{}, base, pn, sc, 0.03)
+		bc.Lib = "broken-ctl"
+		emit(bc)
 	}
 
 	m := ires.NewMatrix("Impair/Transit-WPT — SRT conformance", time.Now().UTC().Format(time.RFC3339), results)
@@ -72,8 +116,13 @@ type rxOut struct {
 	corrupt   int
 }
 
-func runTransitCell(t transport, base scenario, profName string, sc iscn.Scenario) ires.Result {
+func runTransitCell(t transport, base scenario, profName string, sc iscn.Scenario, corruptPct float64) ires.Result {
 	res := ires.Result{Lib: t.name(), Scenario: profName}
+	corruptEvery := 0
+	if corruptPct > 0 {
+		corruptEvery = int(1 / corruptPct) // fault-injection: simulate the SUT delivering corrupt bytes
+
+	}
 
 	eng, err := iscn.Build(sc)
 	if err != nil {
@@ -106,14 +155,19 @@ func runTransitCell(t transport, base scenario, profName string, sc iscn.Scenari
 		connCh <- conn
 		seen := map[uint32]bool{}
 		corrupt := 0
+		recvN := 0
 		buf := make([]byte, transitPayload*2)
 		for {
 			n, rerr := conn.Read(buf)
 			if n >= 8 {
+				recvN++
 				seq := binary.BigEndian.Uint32(buf[0:4])
-				if binary.BigEndian.Uint32(buf[4:8]) == seq^contentMask {
+				switch {
+				case corruptEvery > 0 && recvN%corruptEvery == 0:
+					corrupt++ // injected fault: this SUT "delivered" a corrupt message
+				case binary.BigEndian.Uint32(buf[4:8]) == seq^contentMask:
 					seen[seq] = true
-				} else {
+				default:
 					corrupt++
 				}
 			}

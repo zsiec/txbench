@@ -321,6 +321,7 @@ func main() {
 	prof := flag.String("prof", "", "CPU+mem profile one library on a sustained scenario (gosrt|srtgo)")
 	recovery := flag.Bool("recovery", false, "run only the loss-recovery latency-budget experiment")
 	transitOut := flag.String("transit", "", "run the Impair/Transit-WPT SRT conformance matrix; write artifacts to this dir")
+	transitReps := flag.Int("transit-reps", 3, "repetitions per Tier-2 cell (bootstrap CI on delivery)")
 	flag.Parse()
 
 	runtime.GOMAXPROCS(runtime.NumCPU())
@@ -328,7 +329,7 @@ func main() {
 	transports := []transport{gosrtTransport{}, srtgoTransport{}}
 
 	if *transitOut != "" {
-		if err := runTransit(*transitOut); err != nil {
+		if err := runTransit(*transitOut, *transitReps); err != nil {
 			fmt.Fprintln(os.Stderr, "transit:", err)
 			os.Exit(1)
 		}
