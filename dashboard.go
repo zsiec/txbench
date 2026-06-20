@@ -25,7 +25,7 @@ func runDashboard(outDir string) error {
 		{"testdata/rist/matrix.json", "RIST Simple — cross-implementation", T2,
 			"RIST Simple Profile across three independent stacks — ristgo (Go), libRIST (C), ristrust (Rust) — the foreign two as opaque subprocess SUTs graded wire-only; ARQ confirmed from observed retransmits, not self-report."},
 		{"testdata/bond/matrix.json", "SMPTE 2022-7 — seamless bonding", T2,
-			"Real ristgo bonding over two independently-impaired links. The marquee invariant: a burst on one link is masked with zero gap by the redundant path. The honest WARN is where the wire can't attribute a double-loss without exact ledgers."},
+			"Real ristgo bonding over two independently-impaired links. The marquee invariant: a burst on one link is masked with zero gap by the redundant path — and the bond-failover row pushes it further, taking one link FULLY DARK for 0.8s mid-stream (a real path outage, 380 packets dropped) which the redundant path masks seamlessly, delivered 1200/1200, zero gap. The honest WARN is where the wire can't attribute a double-loss without exact ledgers."},
 		{"testdata/fec/matrix.json", "SMPTE 2022-1 — forward error correction", T2,
 			"Real ristgo column FEC through an ARQ-isolated relay (RTCP swallowed). Delivery and the implementation's FEC-recovered count are cross-checked against the matrix recoverability model — over-claiming is a FAIL."},
 		{"testdata/tier1/matrix.json", "RIST Tier-1 — white-box (bit-deterministic)", T1,

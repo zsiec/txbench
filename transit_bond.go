@@ -33,6 +33,10 @@ func runBond(outDir string, reps int) error {
 	}
 	ex := iscn.Examples()
 	clean, burst := ex["clean"], ex["lossy-burst"]
+	// A link that goes fully DARK for 0.8s mid-stream (a real outage / path
+	// failure), to exercise seamless failover onto the redundant path.
+	failover := iscn.Scenario{Name: "failover", Seed: 1,
+		Pipeline: []iscn.Stage{{Blackhole: &iscn.BlackholeParams{StartMs: 1200, EndMs: 2000}}}}
 
 	// Each scenario builds its two per-link engines. gapsZero marks the runs where
 	// at least one link is provably clean, so every sequence survives on that link
@@ -57,6 +61,11 @@ func runBond(outDir string, reps int) error {
 			name:     "bond-both-lossy", // two INDEPENDENT GE links (BuildLink 0/1)
 			engines:  func() ([]*iengine.Engine, error) { return buildLinks(burst, burst) },
 			gapsZero: false,
+		},
+		{
+			name:     "bond-failover", // link A goes fully DARK 1.2-2.0s; link B clean -> 0 gap, masked
+			engines:  func() ([]*iengine.Engine, error) { return buildPair(failover, clean) },
+			gapsZero: true,
 		},
 	}
 

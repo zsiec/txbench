@@ -67,7 +67,7 @@
 </head>
 <body>
   <h1>Impair/Transit-WPT — RIST 2022-7 bonding</h1>
-  <p class="generated">Generated: 2026-06-20T12:05:12Z</p>
+  <p class="generated">Generated: 2026-06-20T20:12:36Z</p>
 
   <div class="legend">
     <span class="chip"><span class="swatch v-pass"></span>PASS</span><span class="chip"><span class="swatch v-warn"></span>WARN</span><span class="chip"><span class="swatch v-fail"></span>FAIL</span><span class="chip"><span class="swatch v-unsupported"></span>UNSUPPORTED</span><span class="chip"><span class="swatch v-error"></span>ERROR</span>
@@ -207,6 +207,51 @@
               
               <div class="metrics">
                 <div class="m"><span class="mk">delivered</span><span>1200</span></div><div class="m"><span class="mk">linkADrops</span><span>0</span></div><div class="m"><span class="mk">linkBDrops</span><span>0</span></div><div class="m"><span class="mk">sent</span><span>1200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">bond-failover</th>
+        
+        
+        <td class="cell">
+          <details title="ristgo / bond-failover: PASS
+  PASS bonded-flow — 2 paths; delivered 1200/1200
+  PASS seamless-coverage — seamless: 380 per-link drop(s) across [380 0] ALL masked by redundancy, 0 gap (delivered 1200/1200)
+  PASS redundancy-active — redundancy exercised: per-link drops [380 0] (380 single-link losses available to mask)">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">bonded-flow</span>
+                  <span class="cdetail">— 2 paths; delivered 1200/1200</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">seamless-coverage</span>
+                  <span class="cdetail">— seamless: 380 per-link drop(s) across [380 0] ALL masked by redundancy, 0 gap (delivered 1200/1200)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">redundancy-active</span>
+                  <span class="cdetail">— redundancy exercised: per-link drops [380 0] (380 single-link losses available to mask)</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">delivered</span><span>1200</span></div><div class="m"><span class="mk">linkADrops</span><span>380</span></div><div class="m"><span class="mk">linkBDrops</span><span>0</span></div><div class="m"><span class="mk">sent</span><span>1200</span></div>
               </div>
               
               

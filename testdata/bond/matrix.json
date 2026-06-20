@@ -1,13 +1,14 @@
 {
   "title": "Impair/Transit-WPT — RIST 2022-7 bonding",
-  "generated": "2026-06-20T12:05:12Z",
+  "generated": "2026-06-20T20:12:36Z",
   "libs": [
     "ristgo"
   ],
   "scenarios": [
     "bond-both-lossy",
     "bond-burst-masked",
-    "bond-clean"
+    "bond-clean",
+    "bond-failover"
   ],
   "results": [
     {
@@ -88,6 +89,33 @@
         "delivered": 1199,
         "linkADrops": 33,
         "linkBDrops": 40,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "ristgo",
+      "scenario": "bond-failover",
+      "checks": [
+        {
+          "name": "bonded-flow",
+          "verdict": 0,
+          "detail": "2 paths; delivered 1200/1200"
+        },
+        {
+          "name": "seamless-coverage",
+          "verdict": 0,
+          "detail": "seamless: 380 per-link drop(s) across [380 0] ALL masked by redundancy, 0 gap (delivered 1200/1200)"
+        },
+        {
+          "name": "redundancy-active",
+          "verdict": 0,
+          "detail": "redundancy exercised: per-link drops [380 0] (380 single-link losses available to mask)"
+        }
+      ],
+      "metrics": {
+        "delivered": 1200,
+        "linkADrops": 380,
+        "linkBDrops": 0,
         "sent": 1200
       }
     }
