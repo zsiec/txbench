@@ -312,7 +312,7 @@ func gradeMoQRS(name string, st, base moqrsStats) ires.Result {
 // (informational) — it does not worsen the worst-of verdict, it documents.
 func moqrsProtocolNote() ires.Check {
 	return ires.Check{Name: "protocol", Verdict: ires.Pass,
-		Detail: "moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)"}
+		Detail: "moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug; tracked in impair docs/MOQ_DRAFT_ALIGNMENT.md)"}
 }
 
 // moqrsSession: did the QUIC/WebTransport sessions survive the impaired path?
