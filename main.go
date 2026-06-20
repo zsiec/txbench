@@ -337,6 +337,7 @@ func main() {
 	ristMainOut := flag.String("ristmain", "", "run the RIST Main profile matrix (GRE + DTLS through the relay); write artifacts to this dir")
 	ristQoeOut := flag.String("ristqoe", "", "run the RIST glass-to-glass QoE matrix (RIST contribution -> Prism MoQ); write artifacts to this dir")
 	playerAddr := flag.String("player", "", "serve Prism's WebCodecs player with the decoded picture flowing through the impair relay + a toxic overlay, on this address (e.g. :8103); needs Prism's web/dist built")
+	moqFramesOut := flag.String("moqframes", "", "bake the per-cell 'what survived' filmstrip sidecar (frames.json) for the MoQ-Prism glass-to-glass matrix into this dir (dumps received video through the relay, decodes thumbnails with ffmpeg)")
 	moqOut := flag.String("moq", "", "run the Impair/Transit-WPT MoQ glass-to-glass matrix (Prism over raw QUIC through the relay); write artifacts to this dir")
 	moqrsOut := flag.String("moqrs", "", "run the Impair/Transit-WPT MoQ matrix for moq-rs/moq-lite (kixelated/moq behind the relay); write artifacts to this dir")
 	flag.Parse()
@@ -392,6 +393,14 @@ func main() {
 	if *liveAddr != "" {
 		if err := runLive(*liveAddr); err != nil {
 			fmt.Fprintln(os.Stderr, "live:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *moqFramesOut != "" {
+		if err := runMoQFrames(*moqFramesOut); err != nil {
+			fmt.Fprintln(os.Stderr, "moqframes:", err)
 			os.Exit(1)
 		}
 		return
