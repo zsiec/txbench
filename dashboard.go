@@ -55,7 +55,12 @@ func runDashboard(outDir string) error {
 		if derr != nil {
 			return fmt.Errorf("%s: %w", sp.path, derr)
 		}
-		sections = append(sections, ireport.DashboardSection{Title: sp.title, Tier: sp.tier, Blurb: sp.blurb, Matrix: m})
+		sec := ireport.DashboardSection{Title: sp.title, Tier: sp.tier, Blurb: sp.blurb, Matrix: m}
+		// optional per-cell "what survived" filmstrip sidecar (bake with -moqframes)
+		if fr, err := os.ReadFile(filepath.Join(filepath.Dir(sp.path), "frames.json")); err == nil {
+			sec.Frames = fr
+		}
+		sections = append(sections, sec)
 		loaded++
 	}
 	if loaded == 0 {
