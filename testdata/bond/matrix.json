@@ -1,0 +1,95 @@
+{
+  "title": "Impair/Transit-WPT — RIST 2022-7 bonding",
+  "generated": "2026-06-20T12:05:12Z",
+  "libs": [
+    "ristgo"
+  ],
+  "scenarios": [
+    "bond-both-lossy",
+    "bond-burst-masked",
+    "bond-clean"
+  ],
+  "results": [
+    {
+      "lib": "ristgo",
+      "scenario": "bond-clean",
+      "checks": [
+        {
+          "name": "bonded-flow",
+          "verdict": 0,
+          "detail": "2 paths; delivered 1200/1200"
+        },
+        {
+          "name": "seamless-coverage",
+          "verdict": 0,
+          "detail": "no per-link loss; clean merge delivered 1200/1200"
+        },
+        {
+          "name": "redundancy-active",
+          "verdict": 0,
+          "detail": "no per-link loss this run (clean paths — redundancy not exercised)"
+        }
+      ],
+      "metrics": {
+        "delivered": 1200,
+        "linkADrops": 0,
+        "linkBDrops": 0,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "ristgo",
+      "scenario": "bond-burst-masked",
+      "checks": [
+        {
+          "name": "bonded-flow",
+          "verdict": 0,
+          "detail": "2 paths; delivered 1200/1200"
+        },
+        {
+          "name": "seamless-coverage",
+          "verdict": 0,
+          "detail": "seamless: 54 per-link drop(s) across [54 0] ALL masked by redundancy, 0 gap (delivered 1200/1200)"
+        },
+        {
+          "name": "redundancy-active",
+          "verdict": 0,
+          "detail": "redundancy exercised: per-link drops [54 0] (54 single-link losses available to mask)"
+        }
+      ],
+      "metrics": {
+        "delivered": 1200,
+        "linkADrops": 54,
+        "linkBDrops": 0,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "ristgo",
+      "scenario": "bond-both-lossy",
+      "checks": [
+        {
+          "name": "bonded-flow",
+          "verdict": 0,
+          "detail": "2 paths; delivered 1199/1200"
+        },
+        {
+          "name": "seamless-coverage",
+          "verdict": 1,
+          "detail": "delivered 1199/1200 (1 short) under per-link drops [33 40] — gap vs merge-failure indistinguishable without exact ledgers"
+        },
+        {
+          "name": "redundancy-active",
+          "verdict": 0,
+          "detail": "redundancy exercised: per-link drops [33 40] (73 single-link losses available to mask)"
+        }
+      ],
+      "metrics": {
+        "delivered": 1199,
+        "linkADrops": 33,
+        "linkBDrops": 40,
+        "sent": 1200
+      }
+    }
+  ]
+}
