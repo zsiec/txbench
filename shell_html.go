@@ -84,6 +84,24 @@ const shellCSS = `
   .transport .relay i{width:8px;height:8px;border-radius:50%;background:var(--phos);box-shadow:0 0 9px var(--phos),0 0 2px var(--phos);}
   .transport .relay.impaired i{background:var(--amber);box-shadow:0 0 9px var(--amber);animation:blink 1.6s steps(1) infinite;}
   .transport .seed{color:var(--faint);letter-spacing:.16em;}
+  /* ── CELL inspector (the promoted readout — roomy, full-stage) ── */
+  .benchmode[data-mode="cell"]{padding:1.5rem 1.7rem 3rem;}
+  .cellstage{max-width:880px;margin:0 auto;}
+  .cellbar{display:flex;align-items:center;gap:.9rem;margin-bottom:1.3rem;padding-bottom:.9rem;border-bottom:1px solid var(--line);}
+  .cellbar .celltitle{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);}
+  .cellbar .cellcoord{font-size:.72rem;color:var(--ink2);letter-spacing:.03em;}
+  .cellbar .cellcoord .lib{color:var(--phos);} .cellbar .cellcoord .x{color:var(--faint);margin:0 .35em;} .cellbar .cellcoord .scn{color:var(--cyan);}
+  .cellbar button{font:inherit;font-size:.6rem;letter-spacing:.13em;text-transform:uppercase;padding:.42rem .85rem;border:1px solid var(--line);
+                  background:var(--panel);color:var(--muted);cursor:pointer;border-radius:2px;transition:background .12s,color .12s,border-color .12s,box-shadow .12s;}
+  .cellbar .cellback:hover{color:var(--ink);border-color:var(--ink-dim,var(--muted));}
+  .cellbar .cellarm{margin-left:auto;color:var(--phos);border-color:var(--phos-dim);background:rgba(47,224,138,.06);}
+  .cellbar .cellarm:hover{background:rgba(47,224,138,.14);box-shadow:0 0 18px -6px var(--phos);}
+  .benchmode[data-mode="cell"] .readout{position:static !important;top:auto !important;max-height:none !important;width:auto;
+                  border:1px solid var(--line);border-radius:5px;background:linear-gradient(180deg,var(--panel),var(--bg2));box-shadow:0 14px 40px -28px #000;}
+  .benchmode[data-mode="cell"] .readout .ro-body{padding:1.2rem 1.3rem;}
+  .benchmode[data-mode="cell"] .ro-empty{padding:3.5rem 1rem;text-align:center;line-height:1.9;}
+  /* GRID mode: with the readout promoted out, the matrices take the full width */
+  .benchmode#m-grid .deck{display:block;}
   /* ── mode placeholders (richer modes land here next) ── */
   .bmph{max-width:640px;margin:13vh auto 0;text-align:center;color:var(--muted);padding:2rem;}
   .bmph .ic{font-size:2.6rem;color:var(--phos-dim);display:block;margin-bottom:1.1rem;filter:drop-shadow(0 0 12px rgba(47,224,138,.3));}
@@ -109,9 +127,7 @@ const shellRail = `
 // shellModes are the non-grid mode panels (placeholders for now; the spine flow
 // — cell inspector, live video tuning, resilience theater — fills these next).
 const shellModes = `
-  <section class="benchmode" data-mode="cell"><div class="bmph"><span class="ic">◉</span><h2>Cell Inspector</h2>
-    <p>Click any verdict cell in the GRID and its scope opens here — per-check verdicts, the delivered-% bootstrap-CI ribbon, the A/V-sync skew strip, the OWD relay-ledger decomposition, and the scrubbable "what survived" tape. From here you <b>arm this cell's exact scenario</b> onto a real relay.</p>
-    <span class="soon">wiring next · selection flows from the grid</span></div></section>
+  <section class="benchmode" data-mode="cell" id="m-cell"></section>
   <section class="benchmode" data-mode="live"><div class="bmph"><span class="ic">▶</span><h2>Live · tune the signal</h2>
     <p>The armed cell runs on a real impair relay; drag the loss / burst / delay faders and watch every readout respond — delivery, the A/V-skew gauge, and the actual glass-to-glass <b>video freezing and desyncing</b> — then snapshot the live stack back into a committable scenario.</p>
     <span class="soon">folds in -moqlive + -player</span></div></section>
@@ -137,24 +153,44 @@ const shellJS = `
   }
   rail.addEventListener("click", function(e){ var b=e.target.closest(".rbtn"); if(b) setMode(b.dataset.mode); });
   window.addEventListener("hashchange", function(){ setMode(location.hash.slice(1)||"grid"); });
+
+  // ── Promote the dashboard readout into the CELL mode ──
+  // Relocate the #readout node into a roomy full-stage inspector and hide the now
+  // -empty grid aside so the matrices use full width. showReadout targets #readout
+  // by id, so it keeps rendering into the same node wherever it lives.
+  var ro=document.getElementById("readout"), cell=document.getElementById("m-cell"), cellCoord=null;
+  if(ro && cell){
+    var aside=ro.closest("aside"); if(aside) aside.style.display="none";
+    var stage=document.createElement("div"); stage.className="cellstage";
+    stage.innerHTML='<div class="cellbar"><span class="celltitle">Cell</span>'+
+      '<span class="cellcoord" id="cellcoord"><span class="cdim" style="color:var(--faint);font-style:italic">no cell selected</span></span>'+
+      '<button class="cellback">⟵ Grid</button><button class="cellarm">▶ Arm on relay</button></div>';
+    stage.appendChild(ro);
+    cell.appendChild(stage);
+    cellCoord=document.getElementById("cellcoord");
+    stage.querySelector(".cellback").addEventListener("click", function(){ setMode("grid"); });
+    stage.querySelector(".cellarm").addEventListener("click", function(){ setMode("live"); });
+  }
   setMode((location.hash||"#grid").slice(1)||"grid");
 
-  // Mirror the dashboard's selected cell into the transport-bar coordinate, and
-  // jump to the (future) Cell inspector on selection. The dashboard's showReadout
-  // writes a .ro-coord into #readout on every cell click.
-  var ro=document.getElementById("readout"), cverdict=document.getElementById("cverdict");
+  // Mirror the selected cell into the transport-bar coordinate + verdict chip and
+  // the cell-inspector header, and land on the CELL inspector on selection. The
+  // dashboard's showReadout writes a .ro-coord into #readout on every cell click.
+  var cverdict=document.getElementById("cverdict");
   if(ro){
     new MutationObserver(function(){
       var c=ro.querySelector(".ro-coord"); if(!c) return;
       var lib=c.querySelector(".lib"), scn=c.querySelector(".scn"), pill=ro.querySelector(".v-pill");
-      if(lib&&scn){
-        coord.innerHTML='<span class="lib">'+lib.textContent+'</span><span class="x">▸</span><span class="scn">'+scn.textContent+'</span>';
-        // the selected cell's rollup is a verdict CHIP on the coordinate — the relay
-        // LED stays a property of the LIVE relay (clean until a cell is armed in LIVE).
-        var m=pill?(pill.className.match(/c-\w+/)||[])[0]:"";
-        cverdict.className="cverdict show "+(m||"");
-        cverdict.textContent=pill?pill.textContent:"";
-      }
+      if(!lib||!scn) return;
+      var crumb='<span class="lib">'+lib.textContent+'</span><span class="x">▸</span><span class="scn">'+scn.textContent+'</span>';
+      coord.innerHTML=crumb;
+      if(cellCoord) cellCoord.innerHTML=crumb;
+      // the selected cell's rollup is a verdict CHIP on the coordinate — the relay
+      // LED stays a property of the LIVE relay (clean until a cell is armed in LIVE).
+      var m=pill?(pill.className.match(/c-\w+/)||[])[0]:"";
+      cverdict.className="cverdict show "+(m||"");
+      cverdict.textContent=pill?pill.textContent:"";
+      if(location.hash.slice(1)!=="cell") setMode("cell"); // drill in on select
     }).observe(ro,{childList:true,subtree:true});
   }
 })();
