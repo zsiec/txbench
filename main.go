@@ -327,6 +327,7 @@ func main() {
 	fecOut := flag.String("fec", "", "run the Impair/Transit-WPT RIST 2022-1 FEC matrix; write artifacts to this dir")
 	tier1Out := flag.String("rist-tier1", "", "run the Impair/Transit-WPT bit-deterministic RIST Tier-1 matrix; write artifacts to this dir")
 	dashOut := flag.String("dashboard", "", "aggregate the committed matrix.json artifacts into a unified Signal Bench dashboard.html in this dir")
+	builderAddr := flag.String("builder", "", "start the Scenario Composer authoring server on this address (e.g. :8099)")
 	flag.Parse()
 
 	if *ristOut != "" {
@@ -364,6 +365,14 @@ func main() {
 	if *dashOut != "" {
 		if err := runDashboard(*dashOut); err != nil {
 			fmt.Fprintln(os.Stderr, "dashboard:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *builderAddr != "" {
+		if err := runBuilder(*builderAddr); err != nil {
+			fmt.Fprintln(os.Stderr, "builder:", err)
 			os.Exit(1)
 		}
 		return
