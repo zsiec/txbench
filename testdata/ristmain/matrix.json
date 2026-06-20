@@ -1,0 +1,67 @@
+{
+  "title": "Impair/Transit-WPT — RIST Main (GRE + DTLS)",
+  "generated": "2026-06-20T20:15:51Z",
+  "libs": [
+    "ristgo"
+  ],
+  "scenarios": [
+    "main-dtls-clean",
+    "main-dtls-lossy"
+  ],
+  "results": [
+    {
+      "lib": "ristgo",
+      "scenario": "main-dtls-clean",
+      "checks": [
+        {
+          "name": "dtls-handshake",
+          "verdict": 0,
+          "detail": "DTLS-secured Main (GRE) session established through the relay; media flowed"
+        },
+        {
+          "name": "encrypted-posture",
+          "verdict": 0,
+          "detail": "DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery + handshake; a selective-drop cell would be refused (RequiresCleartext)"
+        },
+        {
+          "name": "delivery",
+          "verdict": 0,
+          "detail": "clean baseline: 100.0% of encrypted media delivered"
+        }
+      ],
+      "metrics": {
+        "deliveredPct": 100,
+        "recvBytes": 720000,
+        "relayDropped": 0,
+        "sentBytes": 720000
+      }
+    },
+    {
+      "lib": "ristgo",
+      "scenario": "main-dtls-lossy",
+      "checks": [
+        {
+          "name": "dtls-handshake",
+          "verdict": 0,
+          "detail": "DTLS-secured Main (GRE) session established through the relay; media flowed"
+        },
+        {
+          "name": "encrypted-posture",
+          "verdict": 0,
+          "detail": "DTLS media plane is opaque — impaired payload-agnostically (loss/delay), graded on delivery + handshake; a selective-drop cell would be refused (RequiresCleartext)"
+        },
+        {
+          "name": "delivery",
+          "verdict": 0,
+          "detail": "Main ARQ held: 100.0% delivered under 6 relay drops"
+        }
+      ],
+      "metrics": {
+        "deliveredPct": 100,
+        "recvBytes": 720000,
+        "relayDropped": 6,
+        "sentBytes": 720000
+      }
+    }
+  ]
+}
