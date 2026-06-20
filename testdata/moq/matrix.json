@@ -1,6 +1,6 @@
 {
   "title": "Impair/Transit-WPT — MoQ glass-to-glass (Prism)",
-  "generated": "2026-06-20T15:53:43Z",
+  "generated": "2026-06-20T17:26:15Z",
   "libs": [
     "prism-moq"
   ],
@@ -43,7 +43,7 @@
         {
           "name": "ancillary-survival",
           "verdict": 0,
-          "detail": "baseline: 160 caption frames, 12 metadata snapshot(s), 2 SCTE-35 marker(s), timecode 01:00:15:29"
+          "detail": "baseline: 160 caption frames, 11 metadata snapshot(s), 2 SCTE-35 marker(s), timecode 01:00:15:29"
         }
       ],
       "metrics": {
@@ -54,17 +54,17 @@
         "bitrateMbps": 5.46,
         "captionFrames": 160,
         "deliveredPct": 100,
-        "deliveredPctHi": 100.42,
+        "deliveredPctHi": 100,
         "deliveredPctLo": 100,
-        "deliveredPctMean": 100.21,
-        "firstKeyframeMs": 0.05,
+        "deliveredPctMean": 100,
+        "firstKeyframeMs": 0.07,
         "groupsDelivered": 10,
         "keyframes": 10,
         "objectsDelivered": 473,
         "relayDropped": 0,
         "reps": 2,
         "scte35Events": 2,
-        "statsSnapshots": 12
+        "statsSnapshots": 11
       }
     },
     {
@@ -74,50 +74,50 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "219 video object(s) delivered glass-to-glass"
+          "detail": "480 video object(s) delivered glass-to-glass"
         },
         {
           "name": "keyframe-delivery",
           "verdict": 0,
-          "detail": "8 keyframe group(s) delivered (decodable; late-joiners can start), first at 397 ms"
+          "detail": "10 keyframe group(s) delivered (decodable; late-joiners can start), first at 32 ms"
         },
         {
           "name": "glass-to-glass-delivery",
-          "verdict": 1,
-          "detail": "degraded but survived: 46% of baseline objects (219, 4.8 Mbps) under 14 downlink drops — recovery + 397 ms startup ate the live budget"
+          "verdict": 0,
+          "detail": "QUIC recovery held: 101% of baseline objects delivered (480, 8.5 Mbps) under 16 downlink drops, 32 ms startup"
         },
         {
           "name": "audio-delivery",
           "verdict": 0,
-          "detail": "audio held: 100% of baseline objects (899)"
+          "detail": "audio held: 100% of baseline objects (907)"
         },
         {
           "name": "av-sync",
-          "verdict": 2,
-          "detail": "desynced: A/V skew -5060 ms (5267 ms from baseline)"
+          "verdict": 0,
+          "detail": "in sync: A/V skew 232 ms (drift 25 ms from baseline)"
         },
         {
           "name": "ancillary-survival",
           "verdict": 0,
-          "detail": "ancillary held: 90% of caption frames (144), metadata channel up, 5 SCTE-35 marker(s), timecode 01:00:45:03"
+          "detail": "ancillary held: 92% of caption frames (147), metadata channel up, 5 SCTE-35 marker(s), timecode 01:00:44:28"
         }
       ],
       "metrics": {
-        "audioDeliveredPct": 99.56,
-        "audioObjects": 899,
-        "avSkewDriftMs": 5267,
-        "avSkewMs": -5059.66,
-        "bitrateMbps": 4.77,
-        "captionFrames": 144,
-        "deliveredPct": 46.3,
-        "deliveredPctHi": 67.65,
-        "deliveredPctLo": 46.3,
-        "deliveredPctMean": 56.98,
-        "firstKeyframeMs": 397.2,
-        "groupsDelivered": 9,
-        "keyframes": 8,
-        "objectsDelivered": 219,
-        "relayDropped": 14,
+        "audioDeliveredPct": 100.44,
+        "audioObjects": 907,
+        "avSkewDriftMs": 24.67,
+        "avSkewMs": 232,
+        "bitrateMbps": 8.47,
+        "captionFrames": 147,
+        "deliveredPct": 101.48,
+        "deliveredPctHi": 101.48,
+        "deliveredPctLo": 98.52,
+        "deliveredPctMean": 100,
+        "firstKeyframeMs": 32.38,
+        "groupsDelivered": 10,
+        "keyframes": 10,
+        "objectsDelivered": 480,
+        "relayDropped": 16,
         "reps": 2,
         "scte35Events": 5,
         "statsSnapshots": 11
@@ -130,50 +130,50 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "106 video object(s) delivered glass-to-glass"
+          "detail": "481 video object(s) delivered glass-to-glass"
         },
         {
           "name": "keyframe-delivery",
           "verdict": 0,
-          "detail": "5 keyframe group(s) delivered (decodable; late-joiners can start), first at 137 ms"
+          "detail": "11 keyframe group(s) delivered (decodable; late-joiners can start), first at 50 ms"
         },
         {
           "name": "glass-to-glass-delivery",
-          "verdict": 1,
-          "detail": "degraded but survived: 22% of baseline objects (106, 2.5 Mbps) under 31 downlink drops — recovery + 137 ms startup ate the live budget"
+          "verdict": 0,
+          "detail": "QUIC recovery held: 102% of baseline objects delivered (481, 8.4 Mbps) under 87 downlink drops, 50 ms startup"
         },
         {
           "name": "audio-delivery",
           "verdict": 0,
-          "detail": "audio held: 102% of baseline objects (921)"
+          "detail": "audio held: 103% of baseline objects (926)"
         },
         {
           "name": "av-sync",
-          "verdict": 2,
-          "detail": "desynced: A/V skew -11770 ms (11978 ms from baseline)"
+          "verdict": 0,
+          "detail": "in sync: A/V skew 6 ms (drift 201 ms from baseline)"
         },
         {
           "name": "ancillary-survival",
           "verdict": 0,
-          "detail": "ancillary held: 98% of caption frames (156), metadata channel up, 9 SCTE-35 marker(s), timecode 01:01:13:27"
+          "detail": "ancillary held: 100% of caption frames (160), metadata channel up, 9 SCTE-35 marker(s), timecode 01:01:13:18"
         }
       ],
       "metrics": {
-        "audioDeliveredPct": 101.99,
-        "audioObjects": 921,
-        "avSkewDriftMs": 11977.67,
-        "avSkewMs": -11770.32,
-        "bitrateMbps": 2.49,
-        "captionFrames": 156,
-        "deliveredPct": 22.41,
-        "deliveredPctHi": 24.74,
-        "deliveredPctLo": 22.41,
-        "deliveredPctMean": 23.57,
-        "firstKeyframeMs": 136.65,
-        "groupsDelivered": 6,
-        "keyframes": 5,
-        "objectsDelivered": 106,
-        "relayDropped": 31,
+        "audioDeliveredPct": 102.55,
+        "audioObjects": 926,
+        "avSkewDriftMs": 201,
+        "avSkewMs": 6.33,
+        "bitrateMbps": 8.38,
+        "captionFrames": 160,
+        "deliveredPct": 101.69,
+        "deliveredPctHi": 101.69,
+        "deliveredPctLo": 91.33,
+        "deliveredPctMean": 96.51,
+        "firstKeyframeMs": 49.71,
+        "groupsDelivered": 11,
+        "keyframes": 11,
+        "objectsDelivered": 481,
+        "relayDropped": 87,
         "reps": 2,
         "scte35Events": 9,
         "statsSnapshots": 11
@@ -186,49 +186,49 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "62 video object(s) delivered glass-to-glass"
+          "detail": "63 video object(s) delivered glass-to-glass"
         },
         {
           "name": "keyframe-delivery",
           "verdict": 0,
-          "detail": "2 keyframe group(s) delivered (decodable; late-joiners can start), first at 844 ms"
+          "detail": "2 keyframe group(s) delivered (decodable; late-joiners can start), first at 996 ms"
         },
         {
           "name": "glass-to-glass-delivery",
           "verdict": 2,
-          "detail": "glass-to-glass collapsed: only 13% of baseline objects (62) under 119 downlink drops, 844 ms startup (handshake stalled by downlink loss)"
+          "detail": "glass-to-glass collapsed: only 13% of baseline objects (63) under 119 downlink drops, 996 ms startup (handshake stalled by downlink loss)"
         },
         {
           "name": "audio-delivery",
           "verdict": 0,
-          "detail": "audio held: 98% of baseline objects (882)"
+          "detail": "audio held: 98% of baseline objects (884)"
         },
         {
           "name": "av-sync",
           "verdict": 2,
-          "detail": "desynced: A/V skew 104363 ms (104156 ms from baseline)"
+          "detail": "desynced: A/V skew 104728 ms (104520 ms from baseline)"
         },
         {
           "name": "ancillary-survival",
           "verdict": 0,
-          "detail": "ancillary held: 90% of caption frames (144), metadata channel up, timecode 01:00:07:18"
+          "detail": "ancillary held: 90% of caption frames (144), metadata channel up, timecode 01:00:07:06"
         }
       ],
       "metrics": {
-        "audioDeliveredPct": 97.67,
-        "audioObjects": 882,
-        "avSkewDriftMs": 104155.67,
-        "avSkewMs": 104363,
-        "bitrateMbps": 1.28,
+        "audioDeliveredPct": 97.9,
+        "audioObjects": 884,
+        "avSkewDriftMs": 104520.33,
+        "avSkewMs": 104727.67,
+        "bitrateMbps": 1.29,
         "captionFrames": 144,
-        "deliveredPct": 13.11,
-        "deliveredPctHi": 13.11,
-        "deliveredPctLo": 11.21,
-        "deliveredPctMean": 12.16,
-        "firstKeyframeMs": 843.51,
+        "deliveredPct": 13.32,
+        "deliveredPctHi": 13.32,
+        "deliveredPctLo": 10.78,
+        "deliveredPctMean": 12.05,
+        "firstKeyframeMs": 995.51,
         "groupsDelivered": 3,
         "keyframes": 2,
-        "objectsDelivered": 62,
+        "objectsDelivered": 63,
         "relayDropped": 119,
         "reps": 2,
         "scte35Events": 0,

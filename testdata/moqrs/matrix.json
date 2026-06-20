@@ -1,6 +1,6 @@
 {
   "title": "Impair/Transit-WPT — MoQ glass-to-glass (moq-rs / moq-lite)",
-  "generated": "2026-06-20T15:18:14Z",
+  "generated": "2026-06-20T17:23:56Z",
   "libs": [
     "moq-rs"
   ],
@@ -29,12 +29,12 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "65 group(s) received glass-to-glass (0.3 Mbps)"
+          "detail": "65 group(s) received glass-to-glass (3.5 Mbps)"
         },
         {
           "name": "group-delivery",
           "verdict": 0,
-          "detail": "baseline: 65 groups received, 0.3 Mbps"
+          "detail": "baseline: 65 groups received, 3.5 Mbps"
         },
         {
           "name": "group-loss",
@@ -45,13 +45,13 @@
       "metrics": {
         "connections": 1,
         "deliveredPct": 100,
-        "deliveredPctHi": 100,
+        "deliveredPctHi": 101.54,
         "deliveredPctLo": 100,
-        "deliveredPctMean": 100,
+        "deliveredPctMean": 100.51,
         "groupsLost": 0,
         "groupsReceived": 65,
         "lossPct": 0,
-        "recvMbps": 0.3,
+        "recvMbps": 3.5,
         "relayDropped": 0,
         "reps": 3,
         "sendMbps": 0,
@@ -75,12 +75,12 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "65 group(s) received glass-to-glass (0.3 Mbps)"
+          "detail": "66 group(s) received glass-to-glass (3.5 Mbps)"
         },
         {
           "name": "group-delivery",
           "verdict": 0,
-          "detail": "throughput held: 100% of baseline groups (65 recv, 0.3 Mbps) under 1 relay drops"
+          "detail": "throughput held: 102% of baseline groups (66 recv, 3.5 Mbps) under 10 relay drops"
         },
         {
           "name": "group-loss",
@@ -90,15 +90,15 @@
       ],
       "metrics": {
         "connections": 1,
-        "deliveredPct": 100,
+        "deliveredPct": 101.54,
         "deliveredPctHi": 101.54,
-        "deliveredPctLo": 100,
-        "deliveredPctMean": 100.51,
+        "deliveredPctLo": 98.46,
+        "deliveredPctMean": 99.49,
         "groupsLost": 0,
-        "groupsReceived": 65,
+        "groupsReceived": 66,
         "lossPct": 0,
-        "recvMbps": 0.3,
-        "relayDropped": 1,
+        "recvMbps": 3.5,
+        "relayDropped": 10,
         "reps": 3,
         "sendMbps": 0,
         "subscriptions": 2
@@ -121,12 +121,12 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "65 group(s) received glass-to-glass (0.3 Mbps)"
+          "detail": "65 group(s) received glass-to-glass (3.5 Mbps)"
         },
         {
           "name": "group-delivery",
           "verdict": 0,
-          "detail": "throughput held: 100% of baseline groups (65 recv, 0.3 Mbps) under 6 relay drops"
+          "detail": "throughput held: 100% of baseline groups (65 recv, 3.5 Mbps) under 44 relay drops"
         },
         {
           "name": "group-loss",
@@ -138,13 +138,13 @@
         "connections": 1,
         "deliveredPct": 100,
         "deliveredPctHi": 101.54,
-        "deliveredPctLo": 83.08,
-        "deliveredPctMean": 94.87,
+        "deliveredPctLo": 100,
+        "deliveredPctMean": 100.51,
         "groupsLost": 0,
         "groupsReceived": 65,
         "lossPct": 0,
-        "recvMbps": 0.3,
-        "relayDropped": 6,
+        "recvMbps": 3.5,
+        "relayDropped": 44,
         "reps": 3,
         "sendMbps": 0,
         "subscriptions": 2
@@ -167,12 +167,12 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "62 group(s) received glass-to-glass (0.3 Mbps)"
+          "detail": "3 group(s) received glass-to-glass (0.0 Mbps)"
         },
         {
           "name": "group-delivery",
-          "verdict": 0,
-          "detail": "throughput held: 95% of baseline groups (62 recv, 0.3 Mbps) under 63 relay drops"
+          "verdict": 2,
+          "detail": "collapsed: only 5% of baseline groups (3 recv) under 88 relay drops"
         },
         {
           "name": "group-loss",
@@ -182,15 +182,15 @@
       ],
       "metrics": {
         "connections": 1,
-        "deliveredPct": 95.38,
-        "deliveredPctHi": 96.92,
-        "deliveredPctLo": 95.38,
-        "deliveredPctMean": 95.9,
+        "deliveredPct": 4.62,
+        "deliveredPctHi": 13.85,
+        "deliveredPctLo": 3.08,
+        "deliveredPctMean": 7.18,
         "groupsLost": 0,
-        "groupsReceived": 62,
+        "groupsReceived": 3,
         "lossPct": 0,
-        "recvMbps": 0.3,
-        "relayDropped": 63,
+        "recvMbps": 0,
+        "relayDropped": 88,
         "reps": 3,
         "sendMbps": 0,
         "subscriptions": 2
@@ -213,12 +213,12 @@
         {
           "name": "media-flowed",
           "verdict": 0,
-          "detail": "12 group(s) received glass-to-glass (0.0 Mbps)"
+          "detail": "2 group(s) received glass-to-glass (0.0 Mbps)"
         },
         {
           "name": "group-delivery",
           "verdict": 2,
-          "detail": "collapsed: only 18% of baseline groups (12 recv) under 161 relay drops"
+          "detail": "collapsed: only 3% of baseline groups (2 recv) under 168 relay drops"
         },
         {
           "name": "group-loss",
@@ -228,15 +228,15 @@
       ],
       "metrics": {
         "connections": 1,
-        "deliveredPct": 18.46,
-        "deliveredPctHi": 36.92,
-        "deliveredPctLo": 18.46,
-        "deliveredPctMean": 28.72,
+        "deliveredPct": 3.08,
+        "deliveredPctHi": 3.08,
+        "deliveredPctLo": 3.08,
+        "deliveredPctMean": 3.08,
         "groupsLost": 0,
-        "groupsReceived": 12,
+        "groupsReceived": 2,
         "lossPct": 0,
         "recvMbps": 0,
-        "relayDropped": 161,
+        "relayDropped": 168,
         "reps": 3,
         "sendMbps": 0,
         "subscriptions": 2

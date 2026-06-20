@@ -149,10 +149,13 @@ const moqReps = 2
 //
 //	clean          synthetic        1 ms, no loss — the QoE baseline.
 //	downlink-mild  synthetic        0.2% IID loss + 10 ms — light residual loss.
-//	downlink-1pct  synthetic        1% IID loss + 20 ms — a congested-downlink knee.
+//	downlink-1pct  synthetic        1% IID loss + 20 ms — steady congested loss.
 //	downlink-burst Gilbert-Elliott  P=.02/R=.5 (~3.8% bursty) + 20 ms ± 5 — a
 //	                                 wireless/mobile-handover burst (the GE model,
-//	                                 netem gemodel vocabulary).
+//	                                 netem gemodel vocabulary) — the QoE knee.
+//
+// QUIC recovery rides out the STEADY profiles (mild, 1pct) at full delivery; the
+// BURSTY profile is the knee where the picture collapses and desyncs.
 //
 // The relay datapath is now hardened (PLAN P0.f: timer-heap egress + pooled
 // buffers, gated self-overhead <3% of injected delay), so the collapse is the
@@ -175,13 +178,16 @@ func moqScenarios() []struct {
 		sc   iscn.Scenario
 	}{
 		{"clean", iscn.Scenario{Name: "clean", Seed: 1, Pipeline: []iscn.Stage{delay(1, 0)}}},
-		// Light downlink loss QUIC recovers cleanly — video holds, A/V stays in sync.
+		// STEADY loss (IID): QUIC recovery rides it out — video holds at full
+		// delivery, A/V stays in sync (measured on the hardened relay).
 		{"downlink-mild", iscn.Scenario{Name: "downlink-mild", Seed: 1,
 			S2C: []iscn.Stage{{Loss: &iscn.LossParams{P: 0.002}}, delay(10, 0)}}},
-		// 1% loss already collapses high-bitrate video (HOL blocking in reliable
-		// streams) while low-bitrate audio survives — severe A/V desync.
 		{"downlink-1pct", iscn.Scenario{Name: "downlink-1pct", Seed: 1,
 			S2C: []iscn.Stage{{Loss: &iscn.LossParams{P: 0.01}}, delay(20, 0)}}},
+		// BURSTY loss (Gilbert-Elliott): long loss runs exceed QUIC's recovery
+		// window, so high-bitrate video collapses (HOL blocking in reliable streams)
+		// while low-bitrate audio survives — catastrophic A/V desync. This is the
+		// knee, not 1% IID; steady loss is recovered, bursts are not.
 		{"downlink-burst", iscn.Scenario{Name: "downlink-burst", Seed: 1,
 			S2C: []iscn.Stage{{GE: &iscn.GEParams{P: 0.02, R: 0.5}}, delay(20, 5)}}},
 	}

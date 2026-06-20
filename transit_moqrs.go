@@ -53,14 +53,13 @@ const (
 	moqrsReps       = 3     // bootstrap-CI reps (Tier-2 is distribution-reproducible)
 	moqrsBroadcasts = "2"   // publisher tracks; subscriber pulls all of them
 	moqrsFPS        = "30"
-	// Deliberately LOW bitrate (~0.3 Mbps total) to isolate the impairment's
-	// effect on delivery. This was originally forced by the OLD per-packet relay
-	// datapath saturating at high bitrate (a 10 ms delay alone collapsed
-	// throughput). The relay is now hardened (PLAN P0.f: timer-heap egress +
-	// pooled buffers, self-overhead <3%), so a higher, Prism-comparable bitrate is
-	// now viable — re-tuning this for a fairer head-to-head is a tracked follow-on.
-	// ~2.7 groups/sec/track keeps the group count usable for loss %.
-	moqrsFrameSize = "600"
+	// ~4 Mbps total (2 tracks x 30fps x 8000B x 8 = 3.84 Mbps) — Prism-comparable,
+	// so the two MoQ rows are a fair head-to-head. This bitrate was previously
+	// impossible: the OLD per-packet relay saturated and a 10 ms delay alone
+	// collapsed throughput. The hardened relay (PLAN P0.f: timer-heap egress +
+	// pooled buffers, self-overhead <3%, ~2.6 Gbps) carries it easily, so the
+	// degradation now reflects moq-lite's real QUIC loss recovery, not the relay.
+	moqrsFrameSize = "8000"
 	moqrsGroupSize = "10"
 )
 

@@ -67,7 +67,7 @@
 </head>
 <body>
   <h1>Impair/Transit-WPT — MoQ glass-to-glass (moq-rs / moq-lite)</h1>
-  <p class="generated">Generated: 2026-06-20T15:18:14Z</p>
+  <p class="generated">Generated: 2026-06-20T17:23:56Z</p>
 
   <div class="legend">
     <span class="chip"><span class="swatch v-pass"></span>PASS</span><span class="chip"><span class="swatch v-warn"></span>WARN</span><span class="chip"><span class="swatch v-fail"></span>FAIL</span><span class="chip"><span class="swatch v-unsupported"></span>UNSUPPORTED</span><span class="chip"><span class="swatch v-error"></span>ERROR</span>
@@ -90,8 +90,8 @@
           <details title="moq-rs / clean: PASS
   PASS protocol — moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)
   PASS session-established — 1 QUIC session(s), 2 subscription(s) up through the impaired path
-  PASS media-flowed — 65 group(s) received glass-to-glass (0.3 Mbps)
-  PASS group-delivery — baseline: 65 groups received, 0.3 Mbps
+  PASS media-flowed — 65 group(s) received glass-to-glass (3.5 Mbps)
+  PASS group-delivery — baseline: 65 groups received, 3.5 Mbps
   PASS group-loss — 0.0% of settled groups skipped (0 lost)">
             <summary class="v-pass">PASS</summary>
             <div class="detail">
@@ -112,13 +112,13 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">media-flowed</span>
-                  <span class="cdetail">— 65 group(s) received glass-to-glass (0.3 Mbps)</span>
+                  <span class="cdetail">— 65 group(s) received glass-to-glass (3.5 Mbps)</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">group-delivery</span>
-                  <span class="cdetail">— baseline: 65 groups received, 0.3 Mbps</span>
+                  <span class="cdetail">— baseline: 65 groups received, 3.5 Mbps</span>
                 </li>
                 
                 <li>
@@ -130,7 +130,7 @@
               </ul>
               
               <div class="metrics">
-                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>100</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>100</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>100</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>65</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>0.3</span></div><div class="m"><span class="mk">relayDropped</span><span>0</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
+                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>101.54</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>100</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>100.51</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>65</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>3.5</span></div><div class="m"><span class="mk">relayDropped</span><span>0</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
               </div>
               
               
@@ -149,8 +149,8 @@
           <details title="moq-rs / downlink-1pct: PASS
   PASS protocol — moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)
   PASS session-established — 1 QUIC session(s), 2 subscription(s) up through the impaired path
-  PASS media-flowed — 65 group(s) received glass-to-glass (0.3 Mbps)
-  PASS group-delivery — throughput held: 100% of baseline groups (65 recv, 0.3 Mbps) under 6 relay drops
+  PASS media-flowed — 65 group(s) received glass-to-glass (3.5 Mbps)
+  PASS group-delivery — throughput held: 100% of baseline groups (65 recv, 3.5 Mbps) under 44 relay drops
   PASS group-loss — 0.0% of settled groups skipped (0 lost)">
             <summary class="v-pass">PASS</summary>
             <div class="detail">
@@ -171,13 +171,13 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">media-flowed</span>
-                  <span class="cdetail">— 65 group(s) received glass-to-glass (0.3 Mbps)</span>
+                  <span class="cdetail">— 65 group(s) received glass-to-glass (3.5 Mbps)</span>
                 </li>
                 
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">group-delivery</span>
-                  <span class="cdetail">— throughput held: 100% of baseline groups (65 recv, 0.3 Mbps) under 6 relay drops</span>
+                  <span class="cdetail">— throughput held: 100% of baseline groups (65 recv, 3.5 Mbps) under 44 relay drops</span>
                 </li>
                 
                 <li>
@@ -189,7 +189,7 @@
               </ul>
               
               <div class="metrics">
-                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>101.54</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>83.08</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>94.87</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>65</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>0.3</span></div><div class="m"><span class="mk">relayDropped</span><span>6</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
+                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>101.54</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>100</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>100.51</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>65</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>3.5</span></div><div class="m"><span class="mk">relayDropped</span><span>44</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
               </div>
               
               
@@ -205,129 +205,11 @@
         
         
         <td class="cell">
-          <details title="moq-rs / downlink-burst: PASS
+          <details title="moq-rs / downlink-burst: FAIL
   PASS protocol — moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)
   PASS session-established — 1 QUIC session(s), 2 subscription(s) up through the impaired path
-  PASS media-flowed — 62 group(s) received glass-to-glass (0.3 Mbps)
-  PASS group-delivery — throughput held: 95% of baseline groups (62 recv, 0.3 Mbps) under 63 relay drops
-  PASS group-loss — 0.0% of settled groups skipped (0 lost)">
-            <summary class="v-pass">PASS</summary>
-            <div class="detail">
-              <ul>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">protocol</span>
-                  <span class="cdetail">— moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)</span>
-                </li>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">session-established</span>
-                  <span class="cdetail">— 1 QUIC session(s), 2 subscription(s) up through the impaired path</span>
-                </li>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">media-flowed</span>
-                  <span class="cdetail">— 62 group(s) received glass-to-glass (0.3 Mbps)</span>
-                </li>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">group-delivery</span>
-                  <span class="cdetail">— throughput held: 95% of baseline groups (62 recv, 0.3 Mbps) under 63 relay drops</span>
-                </li>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">group-loss</span>
-                  <span class="cdetail">— 0.0% of settled groups skipped (0 lost)</span>
-                </li>
-                
-              </ul>
-              
-              <div class="metrics">
-                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>95.38</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>96.92</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>95.38</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>95.9</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>62</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>0.3</span></div><div class="m"><span class="mk">relayDropped</span><span>63</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
-              </div>
-              
-              
-            </div>
-          </details>
-        </td>
-        
-        
-      </tr>
-      
-      <tr>
-        <th class="scenario">downlink-mild</th>
-        
-        
-        <td class="cell">
-          <details title="moq-rs / downlink-mild: PASS
-  PASS protocol — moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)
-  PASS session-established — 1 QUIC session(s), 2 subscription(s) up through the impaired path
-  PASS media-flowed — 65 group(s) received glass-to-glass (0.3 Mbps)
-  PASS group-delivery — throughput held: 100% of baseline groups (65 recv, 0.3 Mbps) under 1 relay drops
-  PASS group-loss — 0.0% of settled groups skipped (0 lost)">
-            <summary class="v-pass">PASS</summary>
-            <div class="detail">
-              <ul>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">protocol</span>
-                  <span class="cdetail">— moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)</span>
-                </li>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">session-established</span>
-                  <span class="cdetail">— 1 QUIC session(s), 2 subscription(s) up through the impaired path</span>
-                </li>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">media-flowed</span>
-                  <span class="cdetail">— 65 group(s) received glass-to-glass (0.3 Mbps)</span>
-                </li>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">group-delivery</span>
-                  <span class="cdetail">— throughput held: 100% of baseline groups (65 recv, 0.3 Mbps) under 1 relay drops</span>
-                </li>
-                
-                <li>
-                  <span class="badge v-pass">PASS</span>
-                  <span class="cname">group-loss</span>
-                  <span class="cdetail">— 0.0% of settled groups skipped (0 lost)</span>
-                </li>
-                
-              </ul>
-              
-              <div class="metrics">
-                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>100</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>101.54</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>100</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>100.51</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>65</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>0.3</span></div><div class="m"><span class="mk">relayDropped</span><span>1</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
-              </div>
-              
-              
-            </div>
-          </details>
-        </td>
-        
-        
-      </tr>
-      
-      <tr>
-        <th class="scenario">downlink-severe</th>
-        
-        
-        <td class="cell">
-          <details title="moq-rs / downlink-severe: FAIL
-  PASS protocol — moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)
-  PASS session-established — 1 QUIC session(s), 2 subscription(s) up through the impaired path
-  PASS media-flowed — 12 group(s) received glass-to-glass (0.0 Mbps)
-  FAIL group-delivery — collapsed: only 18% of baseline groups (12 recv) under 161 relay drops
+  PASS media-flowed — 3 group(s) received glass-to-glass (0.0 Mbps)
+  FAIL group-delivery — collapsed: only 5% of baseline groups (3 recv) under 88 relay drops
   PASS group-loss — 0.0% of settled groups skipped (0 lost)">
             <summary class="v-fail">FAIL</summary>
             <div class="detail">
@@ -348,13 +230,13 @@
                 <li>
                   <span class="badge v-pass">PASS</span>
                   <span class="cname">media-flowed</span>
-                  <span class="cdetail">— 12 group(s) received glass-to-glass (0.0 Mbps)</span>
+                  <span class="cdetail">— 3 group(s) received glass-to-glass (0.0 Mbps)</span>
                 </li>
                 
                 <li>
                   <span class="badge v-fail">FAIL</span>
                   <span class="cname">group-delivery</span>
-                  <span class="cdetail">— collapsed: only 18% of baseline groups (12 recv) under 161 relay drops</span>
+                  <span class="cdetail">— collapsed: only 5% of baseline groups (3 recv) under 88 relay drops</span>
                 </li>
                 
                 <li>
@@ -366,7 +248,125 @@
               </ul>
               
               <div class="metrics">
-                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>18.46</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>36.92</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>18.46</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>28.72</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>12</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>0</span></div><div class="m"><span class="mk">relayDropped</span><span>161</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
+                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>4.62</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>13.85</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>3.08</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>7.18</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>3</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>0</span></div><div class="m"><span class="mk">relayDropped</span><span>88</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">downlink-mild</th>
+        
+        
+        <td class="cell">
+          <details title="moq-rs / downlink-mild: PASS
+  PASS protocol — moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)
+  PASS session-established — 1 QUIC session(s), 2 subscription(s) up through the impaired path
+  PASS media-flowed — 66 group(s) received glass-to-glass (3.5 Mbps)
+  PASS group-delivery — throughput held: 102% of baseline groups (66 recv, 3.5 Mbps) under 10 relay drops
+  PASS group-loss — 0.0% of settled groups skipped (0 lost)">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">protocol</span>
+                  <span class="cdetail">— moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">session-established</span>
+                  <span class="cdetail">— 1 QUIC session(s), 2 subscription(s) up through the impaired path</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">media-flowed</span>
+                  <span class="cdetail">— 66 group(s) received glass-to-glass (3.5 Mbps)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">group-delivery</span>
+                  <span class="cdetail">— throughput held: 102% of baseline groups (66 recv, 3.5 Mbps) under 10 relay drops</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">group-loss</span>
+                  <span class="cdetail">— 0.0% of settled groups skipped (0 lost)</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>101.54</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>101.54</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>98.46</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>99.49</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>66</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>3.5</span></div><div class="m"><span class="mk">relayDropped</span><span>10</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">downlink-severe</th>
+        
+        
+        <td class="cell">
+          <details title="moq-rs / downlink-severe: FAIL
+  PASS protocol — moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)
+  PASS session-established — 1 QUIC session(s), 2 subscription(s) up through the impaired path
+  PASS media-flowed — 2 group(s) received glass-to-glass (0.0 Mbps)
+  FAIL group-delivery — collapsed: only 3% of baseline groups (2 recv) under 168 relay drops
+  PASS group-loss — 0.0% of settled groups skipped (0 lost)">
+            <summary class="v-fail">FAIL</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">protocol</span>
+                  <span class="cdetail">— moq-lite (forwards-compatible subset of IETF moq-transport) — NOT wire-compatible with Prism draft-15; each stack runs end-to-end through the same seeded relay (interop axis, not a bug)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">session-established</span>
+                  <span class="cdetail">— 1 QUIC session(s), 2 subscription(s) up through the impaired path</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">media-flowed</span>
+                  <span class="cdetail">— 2 group(s) received glass-to-glass (0.0 Mbps)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-fail">FAIL</span>
+                  <span class="cname">group-delivery</span>
+                  <span class="cdetail">— collapsed: only 3% of baseline groups (2 recv) under 168 relay drops</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">group-loss</span>
+                  <span class="cdetail">— 0.0% of settled groups skipped (0 lost)</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">connections</span><span>1</span></div><div class="m"><span class="mk">deliveredPct</span><span>3.08</span></div><div class="m"><span class="mk">deliveredPctHi</span><span>3.08</span></div><div class="m"><span class="mk">deliveredPctLo</span><span>3.08</span></div><div class="m"><span class="mk">deliveredPctMean</span><span>3.08</span></div><div class="m"><span class="mk">groupsLost</span><span>0</span></div><div class="m"><span class="mk">groupsReceived</span><span>2</span></div><div class="m"><span class="mk">lossPct</span><span>0</span></div><div class="m"><span class="mk">recvMbps</span><span>0</span></div><div class="m"><span class="mk">relayDropped</span><span>168</span></div><div class="m"><span class="mk">reps</span><span>3</span></div><div class="m"><span class="mk">sendMbps</span><span>0</span></div><div class="m"><span class="mk">subscriptions</span><span>2</span></div>
               </div>
               
               
