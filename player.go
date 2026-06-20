@@ -13,7 +13,6 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -24,18 +23,16 @@ import (
 )
 
 // runPlayer is the embedded-player demo (P4.4): Prism's real WebCodecs browser
-// player, but with the decoded picture flowing through the deterministic impair
-// relay. We run Prism's WebTransport server + SRT push of the bundled stream,
-// put a swappable-engine relay in front of the WebTransport QUIC/UDP port, and
-// serve Prism's player with the cert-hash rewritten so the browser connects
-// THROUGH the relay — plus an injected impairment overlay (the same toxic
-// sliders as -moqlive). Drag downlink loss up and watch the actual rendered
-// frames freeze, tear, and fall behind the audio in the browser.
+// player fed by an IMPAIRED CONTRIBUTION leg. We run Prism's WebTransport server +
+// SRT push of the bundled stream, but put a swappable-engine relay on the SRT
+// CONTRIBUTION (first mile) — srt-push feeds Prism THROUGH the relay — while the
+// MoQ-over-QUIC downlink to the browser stays clean. So the toxic faders stress
+// the uplink the transport must defend: SRT's ARQ recovers until you exceed its
+// latency/buffer budget, then the rendered picture breaks. The realistic
+// broadcast topology (a lossy contribution into a good delivery network).
 //
-// The media pipeline (Prism MoQ over QUIC through the seeded relay) is the same
-// one the headless matrix + -moqlive console exercise and verify; this adds the
-// browser's WebCodecs rendering on top, which must be viewed in a real browser
-// (WebTransport is a secure-context API — use the printed http://127.0.0.1 URL).
+// Must be viewed in a real browser (WebTransport is a secure-context API — use
+// the printed http://127.0.0.1 URL).
 func runPlayer(addr string) error {
 	sess, err := preparePlayerSession()
 	if err != nil {
@@ -45,15 +42,15 @@ func runPlayer(addr string) error {
 	defer stop()
 	go func() { <-ctx.Done(); sess.shutdown(); os.Exit(0) }()
 
-	fmt.Printf("Embedded player (Prism WebCodecs through the impair relay):\n")
+	fmt.Printf("Embedded player (Prism WebCodecs · impaired SRT contribution -> clean MoQ downlink):\n")
 	fmt.Printf("  open  http://127.0.0.1%s/?stream=demo   in a WebTransport browser (Chrome/Edge)\n", portOnly(addr))
 	fmt.Printf("  (127.0.0.1 is a secure context, so WebTransport works without TLS on this control plane)\n")
 	return http.ListenAndServe(addr, withCOI(playerMux(sess)))
 }
 
 // preparePlayerSession resolves Prism, builds its binaries, and starts the live
-// pipeline (Prism WebTransport + SRT push of the looped clip + a clean relay in
-// front of the WebTransport port). Shared by -player and the console's LIVE mode.
+// pipeline (Prism WebTransport + SRT push of the looped clip through a relay on
+// the contribution leg). Shared by -player and the console's LIVE mode.
 func preparePlayerSession() (*playerSession, error) {
 	prismDir := prismRoot()
 	ts := filepath.Join(prismDir, "test", "harness", "BigBuckBunny_256x144-24fps.ts")
@@ -75,12 +72,12 @@ func preparePlayerSession() (*playerSession, error) {
 	return startPlayer(prismBin, pushBin, ts, webDir)
 }
 
-// playerMux wires the player session's routes: the cert-hash rewrite (browser ->
-// relay), the Prism API proxy, the toxic-stack control plane, and the injected
+// playerMux wires the player session's routes: the cert-hash (clean downlink
+// addr), the Prism API proxy, the toxic-stack control plane, and the injected
 // player page.
 func playerMux(sess *playerSession) *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/cert-hash", sess.handleCertHash) // rewrite addr -> relay port
+	mux.HandleFunc("/api/cert-hash", sess.handleCertHash) // clean WebTransport addr
 	mux.HandleFunc("/api/", sess.proxyAPI)                // other /api/* -> Prism
 	mux.HandleFunc("/impair/toxics", sess.handleToxics)
 	mux.HandleFunc("/impair/toxics/", sess.handleToxic)
@@ -90,12 +87,12 @@ func playerMux(sess *playerSession) *http.ServeMux {
 }
 
 type playerSession struct {
-	relay     *irelay.Relay
-	relayPort int
-	prismAPI  *url.URL // Prism's HTTPS API base
-	webDir    string
-	prism     *exec.Cmd
-	push      *exec.Cmd
+	relay    *irelay.Relay
+	wtPort   int      // Prism's real WebTransport port — the CLEAN downlink the browser connects to
+	prismAPI *url.URL // Prism's HTTPS API base
+	webDir   string
+	prism    *exec.Cmd
+	push     *exec.Cmd
 
 	mu     sync.Mutex
 	toxics []toxic
@@ -133,32 +130,38 @@ func startPlayer(prismBin, pushBin, ts, webDir string) (*playerSession, error) {
 		killProc(prism)
 		return nil, fmt.Errorf("prism WebTransport never bound :%d", wtPort)
 	}
+	if !waitUDPBound(srtPort, 10*time.Second) {
+		killProc(prism)
+		return nil, fmt.Errorf("prism SRT ingest never bound :%d", srtPort)
+	}
 	time.Sleep(1 * time.Second)
 
-	// Push the bundled stream (the tool loops it for a continuous source).
-	push := exec.Command(pushBin, "--file", ts, "--key", "demo", "--addr", fmt.Sprintf("127.0.0.1:%d", srtPort))
-	push.Stdout, push.Stderr = nil, nil
-	if err := push.Start(); err != nil {
-		killProc(prism)
-		return nil, fmt.Errorf("srt-push start: %w", err)
-	}
-
+	// Put the relay on the CONTRIBUTION leg (first mile): srt-push feeds Prism
+	// THROUGH the relay, so the toxic faders impair the uplink the transport must
+	// defend. The MoQ-over-QUIC DOWNLINK to the browser stays clean (the realistic
+	// topology — a lossy contribution into a good delivery network).
 	cleanEng, err := iscn.Build(iscn.Scenario{Seed: 0xC0FFEE})
 	if err != nil {
 		killProc(prism)
-		killProc(push)
 		return nil, err
 	}
-	rl, err := irelay.New(cleanEng, fmt.Sprintf("127.0.0.1:%d", wtPort), nil)
+	rl, err := irelay.New(cleanEng, fmt.Sprintf("127.0.0.1:%d", srtPort), nil)
 	if err != nil {
 		killProc(prism)
-		killProc(push)
 		return nil, err
 	}
-	_, rp, _ := strings.Cut(rl.Addr(), ":")
-	rport, _ := strconv.Atoi(rp)
+
+	// Push the bundled stream through the relay (the tool loops it for a continuous source).
+	push := exec.Command(pushBin, "--file", ts, "--key", "demo", "--addr", rl.Addr())
+	push.Stdout, push.Stderr = nil, nil
+	if err := push.Start(); err != nil {
+		killProc(prism)
+		rl.Close()
+		return nil, fmt.Errorf("srt-push start: %w", err)
+	}
+
 	apiURL, _ := url.Parse(fmt.Sprintf("https://127.0.0.1:%d", apiPort))
-	return &playerSession{relay: rl, relayPort: rport, prismAPI: apiURL, webDir: webDir, prism: prism, push: push}, nil
+	return &playerSession{relay: rl, wtPort: wtPort, prismAPI: apiURL, webDir: webDir, prism: prism, push: push}, nil
 }
 
 func (s *playerSession) shutdown() {
@@ -172,10 +175,10 @@ func (s *playerSession) shutdown() {
 // insecureTransport reaches Prism's self-signed HTTPS API.
 var insecureTransport = &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}} //nolint:gosec // local harness
 
-// handleCertHash returns Prism's real cert fingerprint but with the WebTransport
-// addr rewritten to the impair relay's port, so the browser's WebTransport
-// connects THROUGH the relay (the cert still matches — the relay just forwards
-// QUIC). This is the whole trick that routes the rendered media through impair.
+// handleCertHash returns Prism's real cert fingerprint and its true WebTransport
+// addr, so the browser connects DIRECTLY to Prism's clean MoQ downlink. (The
+// relay now sits on the contribution leg, not here — the delivery network is
+// assumed good; the contribution first mile is what we impair.)
 func (s *playerSession) handleCertHash(w http.ResponseWriter, r *http.Request) {
 	req, _ := http.NewRequest(http.MethodGet, s.prismAPI.String()+"/api/cert-hash", nil)
 	resp, err := insecureTransport.RoundTrip(req)
@@ -189,7 +192,7 @@ func (s *playerSession) handleCertHash(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "cert-hash decode", http.StatusBadGateway)
 		return
 	}
-	ch["addr"] = fmt.Sprintf(":%d", s.relayPort) // <- browser connects to the relay
+	ch["addr"] = fmt.Sprintf(":%d", s.wtPort) // <- browser connects to Prism's clean WebTransport downlink
 	respondJSON(w, ch)
 }
 
@@ -226,7 +229,10 @@ func (s *playerSession) scenarioLocked() iscn.Scenario {
 	for i, t := range s.toxics {
 		stages[i] = t.stage()
 	}
-	return iscn.Scenario{Name: "player-snapshot", Seed: 0xC0FFEE, S2C: stages}
+	// Impair C2S — the contribution forward path (srt-push -> Prism). The S2C
+	// return path (Prism's SRT ACK/NAK back to the sender) stays clean so the
+	// transport's ARQ can actually recover, the way a real uplink degrades.
+	return iscn.Scenario{Name: "player-snapshot", Seed: 0xC0FFEE, C2S: stages}
 }
 
 func (s *playerSession) rebuildLocked() error {

@@ -155,7 +155,7 @@ const shellModes = `
   <section class="benchmode" data-mode="cell" id="m-cell"></section>
   <section class="benchmode" data-mode="live" id="m-live"><div class="livewrap">
     <div class="livebar"><span class="livetitle">▶ Live · tune the signal</span>
-      <span class="livehint">drag the impairment faders (top-right of the player) — the real picture freezes &amp; desyncs through the relay</span></div>
+      <span class="livehint">faders impair the SRT contribution (the first mile) — ARQ recovers until you exceed its budget, then the picture breaks; the MoQ downlink stays clean</span></div>
     <div class="livestage" id="livestage">
       <div class="liveboot" id="liveboot"><span class="ic">▶</span><h2>Live session idle</h2>
         <p>Boot Prism's real WebCodecs player with its decoded picture flowing through a swappable impair relay. Then drag loss / burst / delay and watch the actual rendered frames freeze, tear, and fall behind the audio — live.</p>

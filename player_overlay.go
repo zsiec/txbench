@@ -32,7 +32,7 @@ const playerOverlay = `
   #tw-impair.min .b{display:none;}
 </style>
 <div id="tw-impair">
-  <div class="h"><b>◉ Impair · downlink</b><span class="x" onclick="document.getElementById('tw-impair').classList.toggle('min')">▣</span></div>
+  <div class="h"><b>◉ Impair · contribution</b><span class="x" onclick="document.getElementById('tw-impair').classList.toggle('min')">▣</span></div>
   <div class="b">
     <div class="pal" id="twpal"></div>
     <div id="twstack"></div>
