@@ -114,6 +114,13 @@ const shellCSS = `
   .livewrap{display:flex;flex-direction:column;height:100%;}
   .livebar{display:flex;align-items:center;gap:1rem;padding:.7rem 1.2rem;border-bottom:1px solid var(--line2);background:var(--panel2);flex:0 0 auto;}
   .livebar .livetitle{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);white-space:nowrap;font-weight:600;}
+  .livebar .liveproto{display:inline-flex;align-items:center;gap:.5rem;}
+  .livebar .liveproto .lplabel{font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);}
+  .livebar .lpbtn{font:inherit;font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;padding:.26rem .6rem;border:1px solid var(--line2);
+                  background:var(--panel);color:var(--muted);cursor:pointer;border-radius:0;margin-left:-1px;}
+  .livebar .lpbtn:first-of-type{margin-left:0;}
+  .livebar .lpbtn:hover{color:var(--ink2);border-color:var(--ink2);z-index:1;position:relative;}
+  .livebar .lpbtn.on{color:#fff;background:var(--accent);border-color:var(--accent);z-index:2;position:relative;}
   .livebar .livehint{font-size:.62rem;color:var(--muted);letter-spacing:.02em;}
   .livestage{position:relative;flex:1 1 auto;min-height:0;background:var(--bg2);}
   .liveframe{width:100%;height:100%;border:0;display:block;}
@@ -155,7 +162,9 @@ const shellModes = `
   <section class="benchmode" data-mode="cell" id="m-cell"></section>
   <section class="benchmode" data-mode="live" id="m-live"><div class="livewrap">
     <div class="livebar"><span class="livetitle">▶ Live · tune the signal</span>
-      <span class="livehint">faders impair the SRT contribution (the first mile) — ARQ recovers until you exceed its budget, then the picture breaks; the MoQ downlink stays clean</span></div>
+      <span class="liveproto" id="liveproto"><span class="lplabel">contribution</span>
+        <button class="lpbtn on" data-proto="srt">SRT</button><button class="lpbtn" data-proto="rist">RIST</button></span>
+      <span class="livehint">faders impair the selected contribution (the first mile) — the transport's ARQ recovers until you exceed its budget, then the picture breaks; the MoQ downlink stays clean</span></div>
     <div class="livestage" id="livestage">
       <div class="liveboot" id="liveboot"><span class="ic">▶</span><h2>Live session idle</h2>
         <p>Boot Prism's real WebCodecs player with its decoded picture flowing through a swappable impair relay. Then drag loss / burst / delay and watch the actual rendered frames freeze, tear, and fall behind the audio — live.</p>
@@ -245,22 +254,29 @@ const shellJS = `
     }).observe(ro,{childList:true,subtree:true});
   }
 
-  // ── LIVE: boot the embedded player on demand (Prism video through the relay +
-  // toxic faders), then iframe it. Lazy + idempotent; pollable while warming up.
-  var liveBooting=false, liveUp=false;
-  function liveStart(){
-    if(liveUp||liveBooting) return; liveBooting=true;
-    var boot=document.getElementById("liveboot"), frame=document.getElementById("liveframe");
-    if(boot) boot.innerHTML='<span class="ic spin">◐</span><h2>Warming up the live pipeline…</h2>'+
-      '<p>Booting Prism, pushing the clip, and putting a relay in front of the WebTransport port — a few seconds.</p>';
+  // ── LIVE: boot the embedded player (clean MoQ downlink) + the impaired
+  // contribution leg in the selected protocol; switching protocol re-arms the
+  // pipeline. Pollable while warming up; a newer selection supersedes the poll.
+  var liveUp=false, liveProto="srt";
+  function liveStart(proto){
+    if(proto) liveProto=proto;
+    var myProto=liveProto, boot=document.getElementById("liveboot"), frame=document.getElementById("liveframe");
+    document.querySelectorAll(".lpbtn").forEach(function(b){ b.classList.toggle("on", b.dataset.proto===liveProto); });
+    liveUp=false;
+    if(frame) frame.hidden=true;
+    if(boot){ boot.style.display=""; boot.innerHTML='<span class="ic spin">◐</span><h2>Arming the '+myProto.toUpperCase()+' contribution…</h2>'+
+      '<p>Booting Prism (clean MoQ downlink) and the impaired '+myProto.toUpperCase()+' first mile — a few seconds.</p>'; }
     (function poll(){
-      fetch("/api/live/start",{method:"POST"}).then(function(r){return r.json();}).then(function(s){
-        if(s.url){ liveUp=true; liveBooting=false; frame.src=s.url; frame.hidden=false; if(boot) boot.style.display="none"; }
-        else if(s.error){ liveBooting=false; if(boot) boot.innerHTML='<span class="ic err">⚠</span><h2 class="err">Live session unavailable</h2><p>'+s.error+'</p>'; }
+      if(myProto!==liveProto) return; // superseded by a newer protocol selection
+      fetch("/api/live/start?proto="+myProto,{method:"POST"}).then(function(r){return r.json();}).then(function(s){
+        if(myProto!==liveProto) return;
+        if(s.url && s.proto===myProto){ liveUp=true; frame.src=s.url; frame.hidden=false; if(boot) boot.style.display="none"; }
+        else if(s.error){ if(boot) boot.innerHTML='<span class="ic err">⚠</span><h2 class="err">Live session unavailable</h2><p>'+s.error+'</p>'; }
         else setTimeout(poll,1000);
       }).catch(function(){ setTimeout(poll,1500); });
     })();
   }
-  var livego=document.getElementById("livego"); if(livego) livego.addEventListener("click", liveStart);
+  document.querySelectorAll(".lpbtn").forEach(function(b){ b.addEventListener("click", function(){ if(b.dataset.proto!==liveProto) liveStart(b.dataset.proto); }); });
+  var livego=document.getElementById("livego"); if(livego) livego.addEventListener("click", function(){ liveStart(liveProto); });
 })();
 `

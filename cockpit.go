@@ -75,6 +75,7 @@ type cockpit struct {
 	liveURL      string
 	liveErr      string
 	liveStarting bool
+	liveProto    string // current contribution protocol: "srt" | "rist"
 	liveSess     *playerSession
 }
 

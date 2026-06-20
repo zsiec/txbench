@@ -18,7 +18,6 @@ import (
 	"syscall"
 	"time"
 
-	irelay "github.com/zsiec/impair/relay"
 	iscn "github.com/zsiec/impair/scenario"
 )
 
@@ -34,7 +33,7 @@ import (
 // Must be viewed in a real browser (WebTransport is a secure-context API — use
 // the printed http://127.0.0.1 URL).
 func runPlayer(addr string) error {
-	sess, err := preparePlayerSession()
+	sess, err := preparePlayerSession("srt")
 	if err != nil {
 		return err
 	}
@@ -48,10 +47,13 @@ func runPlayer(addr string) error {
 	return http.ListenAndServe(addr, withCOI(playerMux(sess)))
 }
 
-// preparePlayerSession resolves Prism, builds its binaries, and starts the live
-// pipeline (Prism WebTransport + SRT push of the looped clip through a relay on
-// the contribution leg). Shared by -player and the console's LIVE mode.
-func preparePlayerSession() (*playerSession, error) {
+// preparePlayerSession resolves Prism, builds it, and starts the live pipeline
+// with the given contribution protocol ("srt"|"rist"). Shared by -player and the
+// console's LIVE mode. An empty proto defaults to SRT.
+func preparePlayerSession(proto string) (*playerSession, error) {
+	if !validContribProto(proto) {
+		proto = "srt"
+	}
 	prismDir := prismRoot()
 	ts := filepath.Join(prismDir, "test", "harness", "BigBuckBunny_256x144-24fps.ts")
 	webDir := filepath.Join(prismDir, "web", "dist")
@@ -65,11 +67,7 @@ func preparePlayerSession() (*playerSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	pushBin, err := goBuild(prismDir, "srt-push", "./test/tools/srt-push")
-	if err != nil {
-		return nil, err
-	}
-	return startPlayer(prismBin, pushBin, ts, webDir)
+	return startPlayer(prismBin, ts, webDir, proto)
 }
 
 // playerMux wires the player session's routes: the cert-hash (clean downlink
@@ -87,19 +85,24 @@ func playerMux(sess *playerSession) *http.ServeMux {
 }
 
 type playerSession struct {
-	relay    *irelay.Relay
-	wtPort   int      // Prism's real WebTransport port — the CLEAN downlink the browser connects to
-	prismAPI *url.URL // Prism's HTTPS API base
-	webDir   string
-	prism    *exec.Cmd
-	push     *exec.Cmd
+	relay         contribRelay // the live-tunable impaired contribution relay (faders)
+	proto         string       // contribution protocol: "srt" | "rist"
+	wtPort        int          // Prism's real WebTransport port — the CLEAN downlink the browser connects to
+	prismAPI      *url.URL     // Prism's HTTPS API base
+	webDir        string
+	prism         *exec.Cmd
+	prismStdin    io.WriteCloser // the recovered-TS sink Prism ingests
+	contribCancel context.CancelFunc
+	contribClose  func()
 
 	mu     sync.Mutex
 	toxics []toxic
 	nextID int
 }
 
-func startPlayer(prismBin, pushBin, ts, webDir string) (*playerSession, error) {
+// startPlayer boots Prism (clean MoQ downlink + stdin ingest) and the impaired
+// contribution leg for proto, piping the recovered TS into Prism's stdin.
+func startPlayer(prismBin, ts, webDir, proto string) (*playerSession, error) {
 	wtPort, err := freeUDPPort()
 	if err != nil {
 		return nil, err
@@ -118,7 +121,13 @@ func startPlayer(prismBin, pushBin, ts, webDir string) (*playerSession, error) {
 		fmt.Sprintf("API_ADDR=127.0.0.1:%d", apiPort),
 		fmt.Sprintf("SRT_ADDR=127.0.0.1:%d", srtPort),
 		"WEB_DIR="+webDir,
+		"STDIN_KEY=demo",
+		"STDIN_PROTO="+contribLabel(proto),
 	)
+	stdin, err := prism.StdinPipe()
+	if err != nil {
+		return nil, fmt.Errorf("prism stdin: %w", err)
+	}
 	plog, _ := os.Create(filepath.Join(os.TempDir(), "tw-player-prism.log"))
 	if plog != nil {
 		prism.Stdout, prism.Stderr = plog, plog
@@ -130,46 +139,37 @@ func startPlayer(prismBin, pushBin, ts, webDir string) (*playerSession, error) {
 		killProc(prism)
 		return nil, fmt.Errorf("prism WebTransport never bound :%d", wtPort)
 	}
-	if !waitUDPBound(srtPort, 10*time.Second) {
-		killProc(prism)
-		return nil, fmt.Errorf("prism SRT ingest never bound :%d", srtPort)
-	}
 	time.Sleep(1 * time.Second)
 
-	// Put the relay on the CONTRIBUTION leg (first mile): srt-push feeds Prism
-	// THROUGH the relay, so the toxic faders impair the uplink the transport must
-	// defend. The MoQ-over-QUIC DOWNLINK to the browser stays clean (the realistic
-	// topology — a lossy contribution into a good delivery network).
-	cleanEng, err := iscn.Build(iscn.Scenario{Seed: 0xC0FFEE})
+	// Run the impaired contribution leg (first mile); its recovered TS feeds
+	// Prism's stdin. The faders impair the uplink the transport must defend, while
+	// the MoQ downlink to the browser stays clean.
+	ctx, cancel := context.WithCancel(context.Background())
+	relay, contribClose, err := startContribution(ctx, proto, ts, stdin)
 	if err != nil {
+		cancel()
 		killProc(prism)
-		return nil, err
-	}
-	rl, err := irelay.New(cleanEng, fmt.Sprintf("127.0.0.1:%d", srtPort), nil)
-	if err != nil {
-		killProc(prism)
-		return nil, err
-	}
-
-	// Push the bundled stream through the relay (the tool loops it for a continuous source).
-	push := exec.Command(pushBin, "--file", ts, "--key", "demo", "--addr", rl.Addr())
-	push.Stdout, push.Stderr = nil, nil
-	if err := push.Start(); err != nil {
-		killProc(prism)
-		rl.Close()
-		return nil, fmt.Errorf("srt-push start: %w", err)
+		return nil, fmt.Errorf("%s contribution: %w", proto, err)
 	}
 
 	apiURL, _ := url.Parse(fmt.Sprintf("https://127.0.0.1:%d", apiPort))
-	return &playerSession{relay: rl, wtPort: wtPort, prismAPI: apiURL, webDir: webDir, prism: prism, push: push}, nil
+	return &playerSession{
+		relay: relay, proto: proto, wtPort: wtPort, prismAPI: apiURL, webDir: webDir,
+		prism: prism, prismStdin: stdin, contribCancel: cancel, contribClose: contribClose,
+	}, nil
 }
 
 func (s *playerSession) shutdown() {
-	killProc(s.push)
-	killProc(s.prism)
-	if s.relay != nil {
-		s.relay.Close()
+	if s.contribCancel != nil {
+		s.contribCancel()
 	}
+	if s.contribClose != nil {
+		s.contribClose()
+	}
+	if s.prismStdin != nil {
+		_ = s.prismStdin.Close()
+	}
+	killProc(s.prism)
 }
 
 // insecureTransport reaches Prism's self-signed HTTPS API.
@@ -240,7 +240,7 @@ func (s *playerSession) rebuildLocked() error {
 	if err != nil {
 		return err
 	}
-	s.relay.SetEngine(eng)
+	s.relay.setEngine(eng)
 	return nil
 }
 
@@ -334,11 +334,11 @@ func (s *playerSession) handleToxic(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *playerSession) handleStats(w http.ResponseWriter, r *http.Request) {
-	st := s.relay.Stats()
+	fwd, dropped := s.relay.relayStats()
 	s.mu.Lock()
 	n := len(s.toxics)
 	s.mu.Unlock()
-	respondJSON(w, map[string]any{"toxics": n, "relayForwarded": st.Forwarded, "relayDropped": st.Dropped})
+	respondJSON(w, map[string]any{"toxics": n, "relayForwarded": fwd, "relayDropped": dropped})
 }
 
 func portOnly(addr string) string {
