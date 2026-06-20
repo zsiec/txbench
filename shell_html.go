@@ -102,6 +102,9 @@ const shellCSS = `
   .benchmode[data-mode="cell"] .ro-empty{padding:3.5rem 1rem;text-align:center;line-height:1.9;}
   /* GRID mode: with the readout promoted out, the matrices take the full width */
   .benchmode#m-grid .deck{display:block;}
+  /* ── THEATER mode (the resilience curves, relocated into their own stage) ── */
+  .benchmode[data-mode="theater"]{padding:1.7rem 1.8rem 3rem;}
+  .theaterstage{max-width:1080px;margin:0 auto;}
   /* ── RUN mode (the launcher, relocated into its own stage) ── */
   .benchmode[data-mode="run"]{padding:1.7rem 1.7rem 3rem;}
   .runstage{max-width:880px;margin:0 auto;}
@@ -161,9 +164,7 @@ const shellModes = `
         <button class="livego" id="livego">▶ Start live session</button></div>
       <iframe class="liveframe" id="liveframe" allow="cross-origin-isolated; autoplay; fullscreen" hidden></iframe>
     </div></div></section>
-  <section class="benchmode" data-mode="theater"><div class="bmph"><span class="ic">◳</span><h2>Resilience Theater</h2>
-    <p>The cross-protocol story as overlaid CI-banded resilience curves you scrub across severity: SRT/RIST ARQ rides out the burst while MoQ-over-QUIC HOL-collapses to <b>+104.7 s DESYNCED</b> — narrated, family-coloured, honest about the contribution-vs-downlink split.</p>
-    <span class="soon">promotes the cross-protocol panel</span></div></section>
+  <section class="benchmode" data-mode="theater" id="m-theater"></section>
   <section class="benchmode" data-mode="compose"><div class="bmph"><span class="ic">✎</span><h2>Compose · author cold</h2>
     <p>The Scenario Composer's per-packet decision strip from the <i>deterministic</i> engine — author an impairment cold, see the realized fate of every packet (forward height ∝ delay, red = drop, GE bursts as red clusters), then send it straight into the LIVE chain.</p>
     <span class="soon">folds in -builder</span></div></section>
@@ -202,6 +203,15 @@ const shellJS = `
     stage.querySelector(".cellback").addEventListener("click", function(){ setMode("grid"); });
     stage.querySelector(".cellarm").addEventListener("click", function(){ setMode("live"); liveStart(); });
   }
+  // ── Relocate the Resilience Theater into the THEATER mode ──
+  var theater=document.getElementById("theater"), theaterPanel=document.getElementById("m-theater");
+  if(theater && theaterPanel){
+    theater.style.display="";
+    var twrap=document.createElement("div"); twrap.className="theaterstage";
+    twrap.appendChild(theater);
+    theaterPanel.appendChild(twrap);
+  }
+
   // ── Relocate the run-launcher into the RUN mode ──
   // buildLauncher() (in the dashboard IIFE) fills #launcher async once /api/run/
   // targets responds; it targets the node by id, so moving it here is safe.
