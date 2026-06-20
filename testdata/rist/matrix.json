@@ -1,8 +1,10 @@
 {
   "title": "Impair/Transit-WPT — RIST conformance",
-  "generated": "2026-06-20T11:09:53Z",
+  "generated": "2026-06-20T11:37:54Z",
   "libs": [
-    "ristgo"
+    "librist",
+    "ristgo",
+    "ristrust"
   ],
   "scenarios": [
     "clean",
@@ -37,7 +39,7 @@
         {
           "name": "rtcp-activity",
           "verdict": 0,
-          "detail": "182 RTCP packet(s) observed"
+          "detail": "178 RTCP packet(s) observed"
         }
       ],
       "metrics": {
@@ -45,9 +47,89 @@
         "deliveryPct": 100,
         "relayDropped": 0,
         "retransmitted": 0,
-        "rtcpPackets": 182,
+        "rtcpPackets": 178,
         "rtpPackets": 1200,
         "sent": 1200
+      }
+    },
+    {
+      "lib": "librist",
+      "scenario": "clean",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1200 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "n/a (no loss)"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "187 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "fedMsgs": 1200,
+        "naks": 0,
+        "relayDropped": 0,
+        "relayFwd": 1200,
+        "retransmitted": 0,
+        "rtcpPackets": 187,
+        "rtpPackets": 1200
+      }
+    },
+    {
+      "lib": "ristrust",
+      "scenario": "clean",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1200 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "n/a (no loss)"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "123 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "fedMsgs": 1200,
+        "naks": 0,
+        "relayDropped": 0,
+        "relayFwd": 1200,
+        "retransmitted": 0,
+        "rtcpPackets": 123,
+        "rtpPackets": 1200
       }
     },
     {
@@ -57,7 +139,7 @@
         {
           "name": "rtp-flow",
           "verdict": 0,
-          "detail": "1371 RTP packet(s) observed (media flowed)"
+          "detail": "1374 RTP packet(s) observed (media flowed)"
         },
         {
           "name": "delivery-integrity",
@@ -72,22 +154,102 @@
         {
           "name": "retransmit-under-loss",
           "verdict": 0,
-          "detail": "RIST ARQ engaged: 171 retransmit(s) observed (0 RFC-4585 NACK(s))"
+          "detail": "RIST ARQ engaged: 174 retransmit(s) observed (0 RFC-4585 NACK(s))"
         },
         {
           "name": "rtcp-activity",
           "verdict": 0,
-          "detail": "264 RTCP packet(s) observed"
+          "detail": "260 RTCP packet(s) observed"
         }
       ],
       "metrics": {
         "delivered": 1198,
         "deliveryPct": 99.83333333333333,
         "relayDropped": 57,
-        "retransmitted": 171,
-        "rtcpPackets": 264,
-        "rtpPackets": 1371,
+        "retransmitted": 174,
+        "rtcpPackets": 260,
+        "rtpPackets": 1374,
         "sent": 1200
+      }
+    },
+    {
+      "lib": "librist",
+      "scenario": "lossy-burst",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1362 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "RIST ARQ engaged: 162 retransmit(s) observed (0 RFC-4585 NACK(s))"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "263 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "fedMsgs": 1200,
+        "naks": 0,
+        "relayDropped": 57,
+        "relayFwd": 1305,
+        "retransmitted": 162,
+        "rtcpPackets": 263,
+        "rtpPackets": 1362
+      }
+    },
+    {
+      "lib": "ristrust",
+      "scenario": "lossy-burst",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1342 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "RIST ARQ engaged: 142 retransmit(s) observed (0 RFC-4585 NACK(s))"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "196 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "fedMsgs": 1200,
+        "naks": 0,
+        "relayDropped": 57,
+        "relayFwd": 1285,
+        "retransmitted": 142,
+        "rtcpPackets": 196,
+        "rtpPackets": 1342
       }
     },
     {
@@ -97,7 +259,7 @@
         {
           "name": "rtp-flow",
           "verdict": 0,
-          "detail": "1422 RTP packet(s) observed (media flowed)"
+          "detail": "1403 RTP packet(s) observed (media flowed)"
         },
         {
           "name": "delivery-integrity",
@@ -112,7 +274,7 @@
         {
           "name": "retransmit-under-loss",
           "verdict": 0,
-          "detail": "RIST ARQ engaged: 222 retransmit(s) observed (0 RFC-4585 NACK(s))"
+          "detail": "RIST ARQ engaged: 203 retransmit(s) observed (0 RFC-4585 NACK(s))"
         },
         {
           "name": "rtcp-activity",
@@ -124,10 +286,90 @@
         "delivered": 1197,
         "deliveryPct": 99.75,
         "relayDropped": 15,
-        "retransmitted": 222,
+        "retransmitted": 203,
         "rtcpPackets": 306,
-        "rtpPackets": 1422,
+        "rtpPackets": 1403,
         "sent": 1200
+      }
+    },
+    {
+      "lib": "librist",
+      "scenario": "lte-congested",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1671 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "RIST ARQ engaged: 471 retransmit(s) observed (0 RFC-4585 NACK(s))"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "370 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "fedMsgs": 1200,
+        "naks": 0,
+        "relayDropped": 17,
+        "relayFwd": 1661,
+        "retransmitted": 471,
+        "rtcpPackets": 370,
+        "rtpPackets": 1671
+      }
+    },
+    {
+      "lib": "ristrust",
+      "scenario": "lte-congested",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1367 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "n/a (opaque SUT — application delivery not measured)"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "RIST ARQ engaged: 167 retransmit(s) observed (0 RFC-4585 NACK(s))"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "236 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "fedMsgs": 1200,
+        "naks": 0,
+        "relayDropped": 15,
+        "relayFwd": 1358,
+        "retransmitted": 167,
+        "rtcpPackets": 236,
+        "rtpPackets": 1367
       }
     }
   ]
