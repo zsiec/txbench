@@ -159,7 +159,7 @@ const shellModes = `
       <div class="liveboot" id="liveboot"><span class="ic">▶</span><h2>Live session idle</h2>
         <p>Boot Prism's real WebCodecs player with its decoded picture flowing through a swappable impair relay. Then drag loss / burst / delay and watch the actual rendered frames freeze, tear, and fall behind the audio — live.</p>
         <button class="livego" id="livego">▶ Start live session</button></div>
-      <iframe class="liveframe" id="liveframe" allow="autoplay; fullscreen" hidden></iframe>
+      <iframe class="liveframe" id="liveframe" allow="cross-origin-isolated; autoplay; fullscreen" hidden></iframe>
     </div></div></section>
   <section class="benchmode" data-mode="theater"><div class="bmph"><span class="ic">◳</span><h2>Resilience Theater</h2>
     <p>The cross-protocol story as overlaid CI-banded resilience curves you scrub across severity: SRT/RIST ARQ rides out the burst while MoQ-over-QUIC HOL-collapses to <b>+104.7 s DESYNCED</b> — narrated, family-coloured, honest about the contribution-vs-downlink split.</p>
