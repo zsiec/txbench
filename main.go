@@ -332,6 +332,7 @@ func main() {
 	builderAddr := flag.String("builder", "", "start the Scenario Composer authoring server on this address (e.g. :8099)")
 	liveAddr := flag.String("live", "", "start the Live Control console (real gosrt through a swappable relay) on this address (e.g. :8100)")
 	moqLiveAddr := flag.String("moqlive", "", "start the MoQ Live Control console (real Prism MoQ glass-to-glass through a swappable relay) on this address (e.g. :8101)")
+	playerAddr := flag.String("player", "", "serve Prism's WebCodecs player with the decoded picture flowing through the impair relay + a toxic overlay, on this address (e.g. :8103); needs Prism's web/dist built")
 	moqOut := flag.String("moq", "", "run the Impair/Transit-WPT MoQ glass-to-glass matrix (Prism over raw QUIC through the relay); write artifacts to this dir")
 	moqrsOut := flag.String("moqrs", "", "run the Impair/Transit-WPT MoQ matrix for moq-rs/moq-lite (kixelated/moq behind the relay); write artifacts to this dir")
 	flag.Parse()
@@ -419,6 +420,14 @@ func main() {
 	if *cockpitAddr != "" {
 		if err := runCockpit(*cockpitAddr, *cockpitData); err != nil {
 			fmt.Fprintln(os.Stderr, "cockpit:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *playerAddr != "" {
+		if err := runPlayer(*playerAddr); err != nil {
+			fmt.Fprintln(os.Stderr, "player:", err)
 			os.Exit(1)
 		}
 		return
