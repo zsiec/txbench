@@ -1,0 +1,285 @@
+{
+  "title": "Impair/Transit-WPT — SRT conformance",
+  "generated": "2026-06-20T01:20:22Z",
+  "libs": [
+    "gosrt",
+    "srtgo"
+  ],
+  "scenarios": [
+    "clean",
+    "lossy-burst",
+    "lte-congested"
+  ],
+  "results": [
+    {
+      "lib": "gosrt",
+      "scenario": "clean",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1200/1200"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "n/a (no loss injected)"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 289710513)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "606 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 606,
+        "delivered": 1200,
+        "deliveryPct": 100,
+        "naks": 238,
+        "relayDropped": 0,
+        "retransmitted": 702,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "srtgo",
+      "scenario": "clean",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1200/1200"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "n/a (no loss injected)"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 1112710526)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "855 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 855,
+        "delivered": 1200,
+        "deliveryPct": 100,
+        "naks": 14,
+        "relayDropped": 0,
+        "retransmitted": 23,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "gosrt",
+      "scenario": "lossy-burst",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1200/1200 (loss injected; completeness not asserted under loss)"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "ARQ recovered: 357 NAK(s), 749 retransmit(s), delivered 1200/1200"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 394682028)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "594 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 594,
+        "delivered": 1200,
+        "deliveryPct": 100,
+        "naks": 357,
+        "relayDropped": 168,
+        "retransmitted": 749,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "srtgo",
+      "scenario": "lossy-burst",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1196/1200 (loss injected; completeness not asserted under loss)"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "ARQ recovered: 355 NAK(s), 509 retransmit(s), delivered 1196/1200"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 1177382826)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "864 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 864,
+        "delivered": 1196,
+        "deliveryPct": 99.66666666666667,
+        "naks": 355,
+        "relayDropped": 160,
+        "retransmitted": 509,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "gosrt",
+      "scenario": "lte-congested",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1167/1200 (loss injected; completeness not asserted under loss)"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "ARQ recovered: 262 NAK(s), 1155 retransmit(s), delivered 1167/1200"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 1978593910)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "605 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 605,
+        "delivered": 1167,
+        "deliveryPct": 97.25,
+        "naks": 262,
+        "relayDropped": 407,
+        "retransmitted": 1155,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "srtgo",
+      "scenario": "lte-congested",
+      "checks": [
+        {
+          "name": "handshake-completed",
+          "verdict": 0,
+          "detail": "4 handshake packet(s) observed"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1191/1200 (loss injected; completeness not asserted under loss)"
+        },
+        {
+          "name": "arq-engaged-under-loss",
+          "verdict": 0,
+          "detail": "ARQ recovered: 253 NAK(s), 751 retransmit(s), delivered 1191/1200"
+        },
+        {
+          "name": "ack-monotonic",
+          "verdict": 0,
+          "detail": "ACK sequence non-decreasing (max ack 626226185)"
+        },
+        {
+          "name": "ack-activity",
+          "verdict": 0,
+          "detail": "860 ACK(s) observed"
+        }
+      ],
+      "metrics": {
+        "acks": 860,
+        "delivered": 1191,
+        "deliveryPct": 99.25,
+        "naks": 253,
+        "relayDropped": 42,
+        "retransmitted": 751,
+        "sent": 1200
+      }
+    }
+  ]
+}

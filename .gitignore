@@ -1,0 +1,5 @@
+srtbench
+*.prof
+*.log
+results*.csv
+/tmp/

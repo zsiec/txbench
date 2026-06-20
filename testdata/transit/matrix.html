@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impair/Transit-WPT — SRT conformance</title>
+<style>
+  :root {
+    --pass: #1b873f; --warn: #b8860b; --fail: #c1121f;
+    --unsupported: #6b7280; --error: #7a0d12; --none: #d1d5db;
+    --bg: #0f1115; --panel: #181b22; --ink: #e7e9ee; --muted: #9aa3b2;
+    --grid: #2a2f3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem;
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+  .generated { color: var(--muted); margin: 0 0 1.5rem; font-size: .85rem; }
+  .legend { display: flex; gap: .75rem; flex-wrap: wrap; margin: 0 0 1.5rem; }
+  .legend .chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--muted); }
+  .legend .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; max-width: 100%; }
+  th, td { border: 1px solid var(--grid); padding: 0; text-align: center; }
+  thead th {
+    background: var(--panel); color: var(--ink); padding: .6rem .8rem;
+    font-weight: 600; position: sticky; top: 0; z-index: 2;
+  }
+  thead th.corner { text-align: left; }
+  tbody th.scenario {
+    background: var(--panel); text-align: left; padding: .6rem .8rem;
+    font-weight: 600; white-space: nowrap; position: sticky; left: 0; z-index: 1;
+  }
+  td.cell { min-width: 120px; }
+  details { margin: 0; }
+  summary {
+    list-style: none; cursor: pointer; padding: .7rem .8rem;
+    font-weight: 700; letter-spacing: .02em; color: #fff;
+    display: block;
+  }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary { box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+  .v-pass        > summary, .swatch.v-pass        { background: var(--pass); }
+  .v-warn        > summary, .swatch.v-warn        { background: var(--warn); }
+  .v-fail        > summary, .swatch.v-fail        { background: var(--fail); }
+  .v-unsupported > summary, .swatch.v-unsupported { background: var(--unsupported); }
+  .v-error       > summary, .swatch.v-error       { background: var(--error); }
+  td.v-none { background: repeating-linear-gradient(45deg, transparent, transparent 6px, rgba(255,255,255,.04) 6px, rgba(255,255,255,.04) 12px); color: var(--muted); padding: .7rem .8rem; }
+  .detail { padding: .6rem .8rem; background: var(--panel); text-align: left; color: var(--ink); }
+  .detail ul { margin: 0; padding: 0; list-style: none; }
+  .detail li { padding: .15rem 0; display: flex; gap: .5rem; align-items: baseline; }
+  .badge { font-size: .65rem; font-weight: 700; padding: .1rem .35rem; border-radius: 3px; color: #fff; white-space: nowrap; }
+  .badge.v-pass { background: var(--pass); }
+  .badge.v-warn { background: var(--warn); }
+  .badge.v-fail { background: var(--fail); }
+  .badge.v-unsupported { background: var(--unsupported); }
+  .badge.v-error { background: var(--error); }
+  .cname { font-weight: 600; }
+  .cdetail { color: var(--muted); }
+  .metrics { margin-top: .5rem; border-top: 1px solid var(--grid); padding-top: .4rem; }
+  .metrics .m { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .metrics .m .mk { color: var(--ink); }
+  .err { margin-top: .5rem; color: #ff9aa0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+</style>
+</head>
+<body>
+  <h1>Impair/Transit-WPT — SRT conformance</h1>
+  <p class="generated">Generated: 2026-06-20T01:20:22Z</p>
+
+  <div class="legend">
+    <span class="chip"><span class="swatch v-pass"></span>PASS</span><span class="chip"><span class="swatch v-warn"></span>WARN</span><span class="chip"><span class="swatch v-fail"></span>FAIL</span><span class="chip"><span class="swatch v-unsupported"></span>UNSUPPORTED</span><span class="chip"><span class="swatch v-error"></span>ERROR</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="corner">Scenario \ Library</th>
+        <th>gosrt</th><th>srtgo</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <th class="scenario">clean</th>
+        
+        
+        <td class="cell">
+          <details title="gosrt / clean: PASS
+  PASS handshake-completed — 4 handshake packet(s) observed
+  PASS delivery-integrity — no corrupt messages delivered
+  PASS delivery-complete — delivered 1200/1200
+  PASS arq-engaged-under-loss — n/a (no loss injected)
+  PASS ack-monotonic — ACK sequence non-decreasing (max ack 289710513)
+  PASS ack-activity — 606 ACK(s) observed">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">handshake-completed</span>
+                  <span class="cdetail">— 4 handshake packet(s) observed</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-integrity</span>
+                  <span class="cdetail">— no corrupt messages delivered</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-complete</span>
+                  <span class="cdetail">— delivered 1200/1200</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-engaged-under-loss</span>
+                  <span class="cdetail">— n/a (no loss injected)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-monotonic</span>
+                  <span class="cdetail">— ACK sequence non-decreasing (max ack 289710513)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-activity</span>
+                  <span class="cdetail">— 606 ACK(s) observed</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">acks</span><span>606</span></div><div class="m"><span class="mk">delivered</span><span>1200</span></div><div class="m"><span class="mk">deliveryPct</span><span>100</span></div><div class="m"><span class="mk">naks</span><span>238</span></div><div class="m"><span class="mk">relayDropped</span><span>0</span></div><div class="m"><span class="mk">retransmitted</span><span>702</span></div><div class="m"><span class="mk">sent</span><span>1200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+        
+        <td class="cell">
+          <details title="srtgo / clean: PASS
+  PASS handshake-completed — 4 handshake packet(s) observed
+  PASS delivery-integrity — no corrupt messages delivered
+  PASS delivery-complete — delivered 1200/1200
+  PASS arq-engaged-under-loss — n/a (no loss injected)
+  PASS ack-monotonic — ACK sequence non-decreasing (max ack 1112710526)
+  PASS ack-activity — 855 ACK(s) observed">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">handshake-completed</span>
+                  <span class="cdetail">— 4 handshake packet(s) observed</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-integrity</span>
+                  <span class="cdetail">— no corrupt messages delivered</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-complete</span>
+                  <span class="cdetail">— delivered 1200/1200</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-engaged-under-loss</span>
+                  <span class="cdetail">— n/a (no loss injected)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-monotonic</span>
+                  <span class="cdetail">— ACK sequence non-decreasing (max ack 1112710526)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-activity</span>
+                  <span class="cdetail">— 855 ACK(s) observed</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">acks</span><span>855</span></div><div class="m"><span class="mk">delivered</span><span>1200</span></div><div class="m"><span class="mk">deliveryPct</span><span>100</span></div><div class="m"><span class="mk">naks</span><span>14</span></div><div class="m"><span class="mk">relayDropped</span><span>0</span></div><div class="m"><span class="mk">retransmitted</span><span>23</span></div><div class="m"><span class="mk">sent</span><span>1200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">lossy-burst</th>
+        
+        
+        <td class="cell">
+          <details title="gosrt / lossy-burst: PASS
+  PASS handshake-completed — 4 handshake packet(s) observed
+  PASS delivery-integrity — no corrupt messages delivered
+  PASS delivery-complete — delivered 1200/1200 (loss injected; completeness not asserted under loss)
+  PASS arq-engaged-under-loss — ARQ recovered: 357 NAK(s), 749 retransmit(s), delivered 1200/1200
+  PASS ack-monotonic — ACK sequence non-decreasing (max ack 394682028)
+  PASS ack-activity — 594 ACK(s) observed">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">handshake-completed</span>
+                  <span class="cdetail">— 4 handshake packet(s) observed</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-integrity</span>
+                  <span class="cdetail">— no corrupt messages delivered</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-complete</span>
+                  <span class="cdetail">— delivered 1200/1200 (loss injected; completeness not asserted under loss)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-engaged-under-loss</span>
+                  <span class="cdetail">— ARQ recovered: 357 NAK(s), 749 retransmit(s), delivered 1200/1200</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-monotonic</span>
+                  <span class="cdetail">— ACK sequence non-decreasing (max ack 394682028)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-activity</span>
+                  <span class="cdetail">— 594 ACK(s) observed</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">acks</span><span>594</span></div><div class="m"><span class="mk">delivered</span><span>1200</span></div><div class="m"><span class="mk">deliveryPct</span><span>100</span></div><div class="m"><span class="mk">naks</span><span>357</span></div><div class="m"><span class="mk">relayDropped</span><span>168</span></div><div class="m"><span class="mk">retransmitted</span><span>749</span></div><div class="m"><span class="mk">sent</span><span>1200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+        
+        <td class="cell">
+          <details title="srtgo / lossy-burst: PASS
+  PASS handshake-completed — 4 handshake packet(s) observed
+  PASS delivery-integrity — no corrupt messages delivered
+  PASS delivery-complete — delivered 1196/1200 (loss injected; completeness not asserted under loss)
+  PASS arq-engaged-under-loss — ARQ recovered: 355 NAK(s), 509 retransmit(s), delivered 1196/1200
+  PASS ack-monotonic — ACK sequence non-decreasing (max ack 1177382826)
+  PASS ack-activity — 864 ACK(s) observed">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">handshake-completed</span>
+                  <span class="cdetail">— 4 handshake packet(s) observed</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-integrity</span>
+                  <span class="cdetail">— no corrupt messages delivered</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-complete</span>
+                  <span class="cdetail">— delivered 1196/1200 (loss injected; completeness not asserted under loss)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-engaged-under-loss</span>
+                  <span class="cdetail">— ARQ recovered: 355 NAK(s), 509 retransmit(s), delivered 1196/1200</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-monotonic</span>
+                  <span class="cdetail">— ACK sequence non-decreasing (max ack 1177382826)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-activity</span>
+                  <span class="cdetail">— 864 ACK(s) observed</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">acks</span><span>864</span></div><div class="m"><span class="mk">delivered</span><span>1196</span></div><div class="m"><span class="mk">deliveryPct</span><span>99.66666666666667</span></div><div class="m"><span class="mk">naks</span><span>355</span></div><div class="m"><span class="mk">relayDropped</span><span>160</span></div><div class="m"><span class="mk">retransmitted</span><span>509</span></div><div class="m"><span class="mk">sent</span><span>1200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+      <tr>
+        <th class="scenario">lte-congested</th>
+        
+        
+        <td class="cell">
+          <details title="gosrt / lte-congested: PASS
+  PASS handshake-completed — 4 handshake packet(s) observed
+  PASS delivery-integrity — no corrupt messages delivered
+  PASS delivery-complete — delivered 1167/1200 (loss injected; completeness not asserted under loss)
+  PASS arq-engaged-under-loss — ARQ recovered: 262 NAK(s), 1155 retransmit(s), delivered 1167/1200
+  PASS ack-monotonic — ACK sequence non-decreasing (max ack 1978593910)
+  PASS ack-activity — 605 ACK(s) observed">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">handshake-completed</span>
+                  <span class="cdetail">— 4 handshake packet(s) observed</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-integrity</span>
+                  <span class="cdetail">— no corrupt messages delivered</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-complete</span>
+                  <span class="cdetail">— delivered 1167/1200 (loss injected; completeness not asserted under loss)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-engaged-under-loss</span>
+                  <span class="cdetail">— ARQ recovered: 262 NAK(s), 1155 retransmit(s), delivered 1167/1200</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-monotonic</span>
+                  <span class="cdetail">— ACK sequence non-decreasing (max ack 1978593910)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-activity</span>
+                  <span class="cdetail">— 605 ACK(s) observed</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">acks</span><span>605</span></div><div class="m"><span class="mk">delivered</span><span>1167</span></div><div class="m"><span class="mk">deliveryPct</span><span>97.25</span></div><div class="m"><span class="mk">naks</span><span>262</span></div><div class="m"><span class="mk">relayDropped</span><span>407</span></div><div class="m"><span class="mk">retransmitted</span><span>1155</span></div><div class="m"><span class="mk">sent</span><span>1200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+        
+        <td class="cell">
+          <details title="srtgo / lte-congested: PASS
+  PASS handshake-completed — 4 handshake packet(s) observed
+  PASS delivery-integrity — no corrupt messages delivered
+  PASS delivery-complete — delivered 1191/1200 (loss injected; completeness not asserted under loss)
+  PASS arq-engaged-under-loss — ARQ recovered: 253 NAK(s), 751 retransmit(s), delivered 1191/1200
+  PASS ack-monotonic — ACK sequence non-decreasing (max ack 626226185)
+  PASS ack-activity — 860 ACK(s) observed">
+            <summary class="v-pass">PASS</summary>
+            <div class="detail">
+              <ul>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">handshake-completed</span>
+                  <span class="cdetail">— 4 handshake packet(s) observed</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-integrity</span>
+                  <span class="cdetail">— no corrupt messages delivered</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">delivery-complete</span>
+                  <span class="cdetail">— delivered 1191/1200 (loss injected; completeness not asserted under loss)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">arq-engaged-under-loss</span>
+                  <span class="cdetail">— ARQ recovered: 253 NAK(s), 751 retransmit(s), delivered 1191/1200</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-monotonic</span>
+                  <span class="cdetail">— ACK sequence non-decreasing (max ack 626226185)</span>
+                </li>
+                
+                <li>
+                  <span class="badge v-pass">PASS</span>
+                  <span class="cname">ack-activity</span>
+                  <span class="cdetail">— 860 ACK(s) observed</span>
+                </li>
+                
+              </ul>
+              
+              <div class="metrics">
+                <div class="m"><span class="mk">acks</span><span>860</span></div><div class="m"><span class="mk">delivered</span><span>1191</span></div><div class="m"><span class="mk">deliveryPct</span><span>99.25</span></div><div class="m"><span class="mk">naks</span><span>253</span></div><div class="m"><span class="mk">relayDropped</span><span>42</span></div><div class="m"><span class="mk">retransmitted</span><span>751</span></div><div class="m"><span class="mk">sent</span><span>1200</span></div>
+              </div>
+              
+              
+            </div>
+          </details>
+        </td>
+        
+        
+      </tr>
+      
+    </tbody>
+  </table>
+</body>
+</html>
