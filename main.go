@@ -322,7 +322,16 @@ func main() {
 	recovery := flag.Bool("recovery", false, "run only the loss-recovery latency-budget experiment")
 	transitOut := flag.String("transit", "", "run the Impair/Transit-WPT SRT conformance matrix; write artifacts to this dir")
 	transitReps := flag.Int("transit-reps", 3, "repetitions per Tier-2 cell (bootstrap CI on delivery)")
+	ristOut := flag.String("rist", "", "run the Impair/Transit-WPT RIST conformance matrix; write artifacts to this dir")
 	flag.Parse()
+
+	if *ristOut != "" {
+		if err := runRist(*ristOut, 1); err != nil {
+			fmt.Fprintln(os.Stderr, "rist:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	runtime.GOMAXPROCS(runtime.NumCPU())
 	runtime.MemProfileRate = 4096

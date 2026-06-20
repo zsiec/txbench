@@ -1,0 +1,134 @@
+{
+  "title": "Impair/Transit-WPT — RIST conformance",
+  "generated": "2026-06-20T11:09:53Z",
+  "libs": [
+    "ristgo"
+  ],
+  "scenarios": [
+    "clean",
+    "lossy-burst",
+    "lte-congested"
+  ],
+  "results": [
+    {
+      "lib": "ristgo",
+      "scenario": "clean",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1200 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1200/1200"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "n/a (no loss)"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "182 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "delivered": 1200,
+        "deliveryPct": 100,
+        "relayDropped": 0,
+        "retransmitted": 0,
+        "rtcpPackets": 182,
+        "rtpPackets": 1200,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "ristgo",
+      "scenario": "lossy-burst",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1371 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1198/1200 (loss injected; completeness not asserted under loss)"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "RIST ARQ engaged: 171 retransmit(s) observed (0 RFC-4585 NACK(s))"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "264 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "delivered": 1198,
+        "deliveryPct": 99.83333333333333,
+        "relayDropped": 57,
+        "retransmitted": 171,
+        "rtcpPackets": 264,
+        "rtpPackets": 1371,
+        "sent": 1200
+      }
+    },
+    {
+      "lib": "ristgo",
+      "scenario": "lte-congested",
+      "checks": [
+        {
+          "name": "rtp-flow",
+          "verdict": 0,
+          "detail": "1422 RTP packet(s) observed (media flowed)"
+        },
+        {
+          "name": "delivery-integrity",
+          "verdict": 0,
+          "detail": "no corrupt messages delivered"
+        },
+        {
+          "name": "delivery-complete",
+          "verdict": 0,
+          "detail": "delivered 1197/1200 (loss injected; completeness not asserted under loss)"
+        },
+        {
+          "name": "retransmit-under-loss",
+          "verdict": 0,
+          "detail": "RIST ARQ engaged: 222 retransmit(s) observed (0 RFC-4585 NACK(s))"
+        },
+        {
+          "name": "rtcp-activity",
+          "verdict": 0,
+          "detail": "306 RTCP packet(s) observed"
+        }
+      ],
+      "metrics": {
+        "delivered": 1197,
+        "deliveryPct": 99.75,
+        "relayDropped": 15,
+        "retransmitted": 222,
+        "rtcpPackets": 306,
+        "rtpPackets": 1422,
+        "sent": 1200
+      }
+    }
+  ]
+}
