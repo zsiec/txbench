@@ -56,7 +56,7 @@ func (c *cockpit) bootLive() {
 	}
 	go func() { _ = http.Serve(ln, withCOI(playerMux(sess))) }()
 	c.liveMu.Lock()
-	c.liveURL = "http://" + ln.Addr().String() + "/?stream=demo"
+	c.liveURL = "http://" + ln.Addr().String() + "/?stream=demo&embed=1"
 	c.liveSess = sess
 	c.liveStarting = false
 	c.liveMu.Unlock()
