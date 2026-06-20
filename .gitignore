@@ -1,4 +1,4 @@
-srtbench
+txbench
 *.prof
 *.log
 results*.csv

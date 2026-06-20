@@ -1,4 +1,4 @@
-module srtbench
+module txbench
 
 go 1.25.0
 

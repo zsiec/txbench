@@ -14,7 +14,7 @@ import (
 
 // runCockpit (P4 run-launcher) turns the static Signal Bench dashboard into a
 // live cockpit: it serves the aggregated dashboard AND can KICK OFF a capability
-// matrix run (srtbench -transit/-rist/-moq/... as a subprocess), streaming the
+// matrix run (txbench -transit/-rist/-moq/... as a subprocess), streaming the
 // run's console output, and regenerates the dashboard from fresh artifacts when
 // it finishes. The dashboard's launcher bar appears only when this API is present
 // (it probes /api/run/targets), so the committed static file is unaffected.
@@ -48,7 +48,7 @@ type runTarget struct {
 	key, label, flag, dir string
 }
 
-// cockpitTargets maps each launchable matrix to its srtbench flag + artifact dir.
+// cockpitTargets maps each launchable matrix to its txbench flag + artifact dir.
 var cockpitTargets = []runTarget{
 	{"transit", "SRT conformance", "-transit", "transit"},
 	{"rist", "RIST cross-impl", "-rist", "rist"},
@@ -125,7 +125,7 @@ func (c *cockpit) handleRun(w http.ResponseWriter, r *http.Request) {
 	c.done = false
 	c.started = time.Now()
 	c.log.Reset()
-	c.log.WriteString("$ srtbench " + tgt.flag + " " + filepath.Join(c.dataDir, tgt.dir) + "\n")
+	c.log.WriteString("$ txbench " + tgt.flag + " " + filepath.Join(c.dataDir, tgt.dir) + "\n")
 	c.mu.Unlock()
 
 	go c.exec(*tgt)
