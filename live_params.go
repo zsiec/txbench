@@ -24,6 +24,7 @@ type liveParam struct {
 	Max   float64  `json:"max,omitempty"`
 	Step  float64  `json:"step,omitempty"`
 	Opts  []string `json:"opts,omitempty"` // select values (label == value)
+	Prof  []string `json:"prof,omitempty"` // RIST: profiles this knob is valid under (empty = all)
 	Help  string   `json:"help"`
 }
 
@@ -36,6 +37,13 @@ func sel(key, label string, opts []string, def, help string) liveParam {
 func tog(key, label, def, help string) liveParam {
 	return liveParam{Key: key, Label: label, Kind: "toggle", Def: def, Help: help}
 }
+
+// gated marks a knob as valid only under the listed RIST profiles — the console
+// reveals it when one of those profiles is selected, and the runner only applies
+// it then. (Simple has no encryption; Advanced unlocks FEC/compression.)
+func gated(p liveParam, prof ...string) liveParam { p.Prof = prof; return p }
+
+var encRIST = []string{"none", "aes-128", "aes-256"}
 
 var (
 	encSRTctr   = []string{"none", "ctr-128", "ctr-192", "ctr-256"}
@@ -92,35 +100,40 @@ var liveParamSpecs = map[string][]liveParam{
 		rng("fec_group", "FEC group", 0, 20, 1, "0", "pkt", "Row-FEC: one parity per N packets recovers a single loss with no rexmit RTT. 0 = off. (Incompatible with GCM.)"),
 		sel("enc", "Encryption", encAES, "none", "AES-CTR 128/192/256."),
 	},
-	// RIST — ristgo (Go; even/odd relay).
+	// RIST — ristgo (Go; even/odd relay). Profile gates which knobs appear:
+	// Simple = ARQ only, Main unlocks encryption, Advanced unlocks FEC.
 	"ristgo": {
+		sel("profile", "Profile", profileRIST, "simple", "Simple = ARQ only; Main unlocks encryption; Advanced unlocks FEC. Must match both ends — the impair relay drives RIST Simple even/odd ports, so impairment behaves most faithfully on Simple."),
 		rng("buffer", "Buffer", 50, 2000, 10, "200", "ms", "Fixed recovery window — time for NACK retransmits to land before playout. The primary RIST recovery knob."),
 		rng("rtt_min", "RTT min", 1, 200, 1, "5", "ms", "Floor on the RTT estimate that times NACK retries. Raise on jittery/high-RTT links to stop premature retransmit requests."),
 		rng("rtt_max", "RTT max", 50, 1000, 10, "500", "ms", "Ceiling on the RTT estimate — caps how long a packet is chased before re-NACK."),
 		rng("reorder", "Reorder buf", 0, 200, 5, "15", "ms", "Hold for out-of-order packets before declaring a gap lost (≤ buffer). Higher tolerates more reordering without spurious NACKs."),
-		sel("profile", "Profile", profileRIST, "simple", "Simple = ARQ only; Main adds encryption; Advanced adds compression/FEC framing. Must match both ends."),
-		tog("fec", "FEC", "off", "ST 2022-1 FEC (10×5) recovers loss with no NACK round-trip — complements ARQ on high-RTT links — at a bandwidth cost."),
 		rng("max_bitrate", "Max bitrate", 1, 100, 1, "100", "Mbps", "Caps total send rate incl. retransmits; too low starves recovery under burst loss."),
+		gated(sel("enc", "Encryption", encRIST, "none", "AES pre-shared-key encryption. RIST Simple has no encryption — select Main or Advanced to unlock it."), "main", "advanced"),
+		gated(tog("fec", "FEC", "off", "ST 2022-1 FEC (10×5) recovers loss with no NACK round-trip — complements ARQ on high-RTT links — at a bandwidth cost. Advanced profile."), "advanced"),
 	},
 	// RIST — librist (reference C; ristsender/ristreceiver, CLI flags + rist:// URL).
 	"librist": {
+		sel("profile", "Profile", profileRIST, "simple", "0=Simple, 1=Main (unlocks encryption), 2=Advanced. Must match both ends; the impair relay drives RIST Simple even/odd ports."),
 		rng("buffer", "Buffer", 50, 2000, 10, "200", "ms", "Recovery buffer (retransmit window), the -b flag. Larger survives higher loss/RTT at the cost of latency."),
-		sel("profile", "Profile", profileRIST, "simple", "0=Simple, 1=Main, 2=Advanced. Gates encryption/compression features; must match."),
 		rng("rtt_min", "RTT min", 1, 200, 1, "5", "ms", "Floors the retransmit-request interval; too low spams NAKs on high-RTT links."),
 		rng("rtt_max", "RTT max", 50, 1000, 10, "500", "ms", "Caps retransmit backoff — raise for long-fat/satellite paths."),
 		rng("reorder", "Reorder buf", 0, 200, 5, "15", "ms", "Wait window before a gap is declared a loss — absorbs network reordering."),
 		sel("congestion", "Congestion", ccRIST, "normal", "off/normal/aggressive retransmit pacing against the bandwidth cap."),
 		rng("bandwidth", "Max bitrate", 1, 100, 1, "100", "Mbps", "Caps retransmission bitrate; too low starves recovery under burst loss."),
+		gated(sel("enc", "Encryption", encRIST, "none", "AES PSK (-s / -e). RIST Simple has no encryption — select Main or Advanced to unlock it."), "main", "advanced"),
 	},
 	// RIST — ristrust (Rust; example sender/receiver, rist:// URL params).
 	"ristrust": {
+		sel("profile", "Profile", profileRIST, "simple", "0=Simple, 1=Main (unlocks encryption), 2=Advanced (unlocks compression + recovery depth). The impair relay drives RIST Simple even/odd ports."),
 		rng("buffer", "Buffer", 50, 2000, 10, "200", "ms", "Recovery buffer (sets min+max). Longer ARQ window survives more loss/jitter at the cost of latency."),
 		rng("rtt_min", "RTT min", 1, 200, 1, "5", "ms", "RTT-estimate floor used to time retransmits; too low = premature/excess NACKs."),
 		rng("rtt_max", "RTT max", 50, 1000, 10, "500", "ms", "RTT-estimate ceiling — caps how long recovery waits before re-NACK."),
 		rng("reorder", "Reorder buf", 0, 200, 5, "15", "ms", "Out-of-order window before a gap is NACKed (≤ buffer)."),
-		sel("profile", "Profile", profileRIST, "simple", "0=Simple, 1=Main, 2=Advanced."),
 		sel("congestion", "Congestion", ccRIST, "normal", "Retransmit pacing mode against the bandwidth cap."),
 		rng("max_retries", "Max retries", 1, 100, 1, "20", "×", "NACK attempts per missing packet before giving up; higher recovers more under sustained loss."),
+		gated(sel("enc", "Encryption", encRIST, "none", "AES PSK (?secret + ?aes-type). RIST Simple has no encryption — select Main or Advanced to unlock it."), "main", "advanced"),
+		gated(tog("compression", "Compression", "off", "LZ4 payload compression on the send path. Advanced profile only."), "advanced"),
 	},
 	// MoQ — Prism (delivery is impairment-dominant; the faders are the knobs).
 	"prism": {

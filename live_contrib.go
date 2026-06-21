@@ -218,10 +218,12 @@ func ccNum(c string) string {
 	}
 }
 
-// ristOpts builds ristgo dial/listen options from the tuned knobs.
+// ristOpts builds ristgo dial/listen options from the tuned knobs. Encryption is
+// only applied under Main/Advanced and FEC under Advanced, matching the profile.
 func ristOpts(params map[string]string) []ristgo.Option {
+	prof := pStr(params, "profile", "simple")
 	opts := []ristgo.Option{
-		ristgo.WithProfile(ristProfile(pStr(params, "profile", "simple"))),
+		ristgo.WithProfile(ristProfile(prof)),
 		ristgo.WithBuffer(pDur(params, "buffer", 200)),
 		ristgo.WithRTT(pDur(params, "rtt_min", 5), pDur(params, "rtt_max", 500)),
 	}
@@ -231,22 +233,47 @@ func ristOpts(params map[string]string) []ristgo.Option {
 	if mbps := pFloat(params, "max_bitrate", 100); mbps > 0 {
 		opts = append(opts, ristgo.WithMaxBitrate(int(mbps*1000)))
 	}
-	if pBool(params, "fec", false) {
+	if prof != "simple" { // encryption needs Main/Advanced
+		if enc := pStr(params, "enc", "none"); enc != "none" {
+			bits := 128
+			if aesKeyLen(enc) == 32 {
+				bits = 256
+			}
+			opts = append(opts, ristgo.WithSecret(passphrase), ristgo.WithAESKeyBits(bits))
+		}
+	}
+	if prof == "advanced" && pBool(params, "fec", false) {
 		opts = append(opts, ristgo.WithFEC(10, 5))
 	}
 	return opts
 }
 
 // ristrustQuery is the rist:// query string for the ristrust example endpoints.
+// Encryption is added only under Main/Advanced, compression + recovery-depth only
+// under Advanced — matching what each RIST profile actually supports.
 func ristrustQuery(params map[string]string) string {
+	prof := pStr(params, "profile", "simple")
 	v := url.Values{}
 	v.Set("buffer", strconv.Itoa(pInt(params, "buffer", 200)))
 	v.Set("rtt-min", strconv.Itoa(pInt(params, "rtt_min", 5)))
 	v.Set("rtt-max", strconv.Itoa(pInt(params, "rtt_max", 500)))
 	v.Set("reorder-buffer", strconv.Itoa(pInt(params, "reorder", 15)))
-	v.Set("profile", ristProfileNum(pStr(params, "profile", "simple")))
+	v.Set("profile", ristProfileNum(prof))
 	v.Set("congestion-control", ccNum(pStr(params, "congestion", "normal")))
 	v.Set("max-retries", strconv.Itoa(pInt(params, "max_retries", 20)))
+	if prof != "simple" { // encryption needs Main/Advanced
+		if enc := pStr(params, "enc", "none"); enc != "none" {
+			v.Set("secret", passphrase)
+			if aesKeyLen(enc) == 32 {
+				v.Set("aes-type", "256")
+			} else {
+				v.Set("aes-type", "128")
+			}
+		}
+	}
+	if prof == "advanced" && pBool(params, "compression", false) { // compression is Advanced-only
+		v.Set("compression", "1")
+	}
 	return v.Encode()
 }
 
@@ -339,6 +366,16 @@ func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts strin
 		pInt(params, "rtt_min", 5), pInt(params, "rtt_max", 500), pInt(params, "reorder", 15))
 	sendQ := fmt.Sprintf("?congestion-control=%s&bandwidth=%d",
 		ccNum(pStr(params, "congestion", "normal")), int(pFloat(params, "bandwidth", 100)*1000))
+	var encArgs []string // encryption needs Main/Advanced (-p != 0)
+	if prof != "0" {
+		if enc := pStr(params, "enc", "none"); enc != "none" {
+			bits := "128"
+			if aesKeyLen(enc) == 32 {
+				bits = "256"
+			}
+			encArgs = []string{"-s", passphrase, "-e", bits}
+		}
+	}
 	rport, err := freeEvenPort()
 	if err != nil {
 		return nil, nil, err
@@ -360,8 +397,9 @@ func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts strin
 	}
 	go copyUDPTo(sink, dst)
 
-	recv := exec.CommandContext(ctx, recvBin, "-p", prof, "-b", buf,
-		"-i", fmt.Sprintf("rist://@%s%s", recvAddr, recvQ), "-o", fmt.Sprintf("udp://127.0.0.1:%d", sinkPort))
+	recvArgs := append([]string{"-p", prof, "-b", buf}, encArgs...)
+	recvArgs = append(recvArgs, "-i", fmt.Sprintf("rist://@%s%s", recvAddr, recvQ), "-o", fmt.Sprintf("udp://127.0.0.1:%d", sinkPort))
+	recv := exec.CommandContext(ctx, recvBin, recvArgs...)
 	recv.Env = env
 	if err := recv.Start(); err != nil {
 		sink.Close()
@@ -380,8 +418,9 @@ func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts strin
 		return nil, nil, fmt.Errorf("librist relay: %w", err)
 	}
 
-	send := exec.CommandContext(ctx, senderBin, "-p", prof, "-b", buf,
-		"-i", fmt.Sprintf("udp://@127.0.0.1:%d", feedPort), "-o", fmt.Sprintf("rist://%s%s", rl.RTPAddr(), sendQ))
+	sendArgs := append([]string{"-p", prof, "-b", buf}, encArgs...)
+	sendArgs = append(sendArgs, "-i", fmt.Sprintf("udp://@127.0.0.1:%d", feedPort), "-o", fmt.Sprintf("rist://%s%s", rl.RTPAddr(), sendQ))
+	send := exec.CommandContext(ctx, senderBin, sendArgs...)
 	send.Env = env
 	if err := send.Start(); err != nil {
 		rl.Close()

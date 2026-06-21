@@ -308,8 +308,15 @@ const shellJS = `
     var box=document.getElementById("liveparams"); if(!box) return;
     var spec=LIVE_SPEC[impl]; if(!spec){ box.innerHTML=""; return; }
     var v=implVals(impl);
-    var h='<div class="lphdr"><b>Tune · '+lpEsc(impl)+'</b><span>'+(liveFam[impl]||"")+' · '+spec.length+' knob'+(spec.length>1?'s':'')+'</span></div>';
-    spec.forEach(function(p){
+    // RIST profiles gate which knobs exist: a knob with a 'prof' list shows only
+    // when the selected profile is in it (Simple = ARQ; Main +enc; Advanced +fec).
+    var prof=v.profile||"";
+    var vis=spec.filter(function(p){ return !p.prof||!p.prof.length||(prof&&p.prof.indexOf(prof)>=0); });
+    var hidden=spec.length-vis.length;
+    var sub=(liveFam[impl]||"")+" · "+vis.length+" knob"+(vis.length!==1?"s":"");
+    if(hidden>0) sub+=" · +"+hidden+" under higher profiles";
+    var h='<div class="lphdr"><b>Tune · '+lpEsc(impl)+'</b><span>'+sub+'</span></div>';
+    vis.forEach(function(p){
       var cur=v[p.key];
       if(p.kind==="range"){
         h+='<div class="lpk"><label title="'+lpEsc(p.help)+'">'+lpEsc(p.label)+'<span class="lpval" id="lv_'+p.key+'">'+lpEsc(lpFmt(p,cur))+'</span></label>'+
@@ -324,10 +331,10 @@ const shellJS = `
     });
     h+='<div class="lpact"><button class="lpreset" id="lpreset">reset</button><button class="lpapply" id="lpapply">apply</button></div>';
     box.innerHTML=h;
-    spec.forEach(function(p){
+    vis.forEach(function(p){
       var el=document.getElementById("li_"+p.key); if(!el) return;
       if(p.kind==="range"){ el.addEventListener("input",function(){ v[p.key]=el.value; var lv=document.getElementById("lv_"+p.key); if(lv) lv.textContent=lpFmt(p,el.value); lpDirty(true); }); }
-      else if(p.kind==="select"){ el.addEventListener("change",function(){ v[p.key]=el.value; lpDirty(true); }); }
+      else if(p.kind==="select"){ el.addEventListener("change",function(){ v[p.key]=el.value; if(p.key==="profile") renderParams(impl); lpDirty(true); }); }
       else { el.addEventListener("click",function(){ var on=el.classList.toggle("on"); el.textContent=on?"On":"Off"; v[p.key]=on?"on":"off"; lpDirty(true); }); }
     });
     document.getElementById("lpapply").addEventListener("click",function(){ if(liveDirty) liveStart(impl); });
