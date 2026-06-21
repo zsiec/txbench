@@ -79,6 +79,16 @@ type cockpit struct {
 	liveParams   map[string]string // current per-impl tuned knobs
 	liveParamSig string            // signature of (impl, params) for re-arm detection
 	liveSess     *playerSession
+
+	// COMPARE mode: several player subjects booted at once, all driven by ONE
+	// shared toxic stack (same seed) so they face the identical test side by side.
+	cmpMu       sync.Mutex
+	cmpStarting bool
+	cmpErr      string
+	cmpSig      string // sorted impl set, for re-arm detection
+	cmpSubjects []*cmpSubject
+	cmpToxics   []toxic
+	cmpNextID   int
 }
 
 // serveDashboard regenerates the aggregated dashboard from the current artifacts

@@ -72,6 +72,10 @@ const playerOverlay = `
 </div>
 <script>
 (function(){
+  // In COMPARE (bake-off) mode the per-player impair panel is hidden — one shared
+  // control in the console drives every subject — but the fate strip + HUD stay.
+  var SLAVE = /[?&]compare=1/.test(location.search);
+  if (SLAVE) { var ip = document.getElementById("tw-impair"); if (ip) ip.style.display = "none"; }
   // toxic cells: each param carries a display format + a hue for its fill meter.
   var CELLS={
     loss:{nm:"loss",p:[{k:"p",l:"loss",min:0,max:1,step:.01,f:"pct",c:"#ff4f57"}]},
@@ -151,7 +155,7 @@ const playerOverlay = `
     }
     fprev=cur;
   }).catch(function(){}).finally(function(){setTimeout(poll,300);});}
-  load();poll();
+  if(!SLAVE)load();poll();
 })();
 </script>
 `
