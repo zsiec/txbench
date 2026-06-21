@@ -344,7 +344,17 @@ func main() {
 	moqFramesOut := flag.String("moqframes", "", "bake the per-cell 'what survived' filmstrip sidecar (frames.json) for the MoQ-Prism glass-to-glass matrix into this dir (dumps received video through the relay, decodes thumbnails with ffmpeg)")
 	moqOut := flag.String("moq", "", "run the Impair/Transit-WPT MoQ glass-to-glass matrix (Prism over raw QUIC through the relay); write artifacts to this dir")
 	moqrsOut := flag.String("moqrs", "", "run the Impair/Transit-WPT MoQ matrix for moq-rs/moq-lite (kixelated/moq behind the relay); write artifacts to this dir")
+	survive := flag.Bool("survive", false, "run the heavy-loss survivability comparison (Loom coding vs SRT/RIST ARQ across escalating loss)")
 	flag.Parse()
+
+	if *survive {
+		reps := *reps
+		if reps < 1 {
+			reps = 3
+		}
+		runSurvive(reps)
+		return
+	}
 
 	if *ristOut != "" {
 		if err := runRist(*ristOut, 1); err != nil {

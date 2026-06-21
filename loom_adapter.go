@@ -1,0 +1,115 @@
+package main
+
+import (
+	"io"
+
+	"github.com/zsiec/loom"
+)
+
+// Loom bench knobs: a fixed proactive code rate (repair per source symbol) and
+// generation size. Loom recovers from the code, not from retransmits, so these
+// set how much loss it survives in one shot.
+var (
+	loomRedundancy = 0.5
+	loomGenSize    = 16
+)
+
+type loomTransport struct{}
+
+func (loomTransport) name() string { return "loom" }
+
+func (loomTransport) supports(s scenario) (bool, string) {
+	switch {
+	case s.mode == "file":
+		return false, "live-only"
+	case s.enc != "" && s.enc != "none":
+		return false, "no encryption yet"
+	case s.fec:
+		return false, "coding is intrinsic (no SRT packet filter)"
+	}
+	return true, ""
+}
+
+func loomConfig(s scenario) loom.Config {
+	c := loom.DefaultConfig()
+	c.SymbolSize = s.payload
+	c.GenSize = loomGenSize
+	c.Redundancy = loomRedundancy
+	if s.latency > 0 {
+		c.BufferMicros = s.latency.Microseconds()
+	}
+	return c
+}
+
+type loomConn struct {
+	tx *loom.Sender
+	rx *loom.Receiver
+	sz int
+}
+
+func (c loomConn) Write(b []byte) (int, error) {
+	if c.tx != nil {
+		return c.tx.Write(b)
+	}
+	return len(b), nil
+}
+
+func (c loomConn) Read(b []byte) (int, error) {
+	if c.rx != nil {
+		return c.rx.Read(b)
+	}
+	return 0, io.EOF
+}
+
+func (c loomConn) Close() error {
+	if c.tx != nil {
+		return c.tx.Close()
+	}
+	if c.rx != nil {
+		return c.rx.Close()
+	}
+	return nil
+}
+
+func (c loomConn) stats() netStats {
+	var ns netStats
+	if c.tx != nil {
+		st := c.tx.Stats()
+		ns.bytesSent = (st.Source + st.Repair) * uint64(c.sz)
+		ns.fecExtraSent = st.Repair // repair symbols are Loom's overhead
+		ns.retransmits = 0          // Loom never retransmits — recovery is proactive
+	}
+	if c.rx != nil {
+		st := c.rx.Stats()
+		ns.bytesRecv = st.Delivered * uint64(c.sz)
+		ns.recvLoss = st.Lost
+		ns.recvDropped = st.Lost
+		ns.fecRecovered = st.Recovered
+	}
+	return ns
+}
+
+type loomListener struct {
+	rx *loom.Receiver
+	sz int
+}
+
+func (l loomListener) accept() (benchConn, error) { return loomConn{rx: l.rx, sz: l.sz}, nil }
+func (l loomListener) addr() string               { return l.rx.LocalAddr() }
+func (l loomListener) Close() error               { return l.rx.Close() }
+
+func (loomTransport) listen(addr string, s scenario) (benchListener, error) {
+	rx, err := loom.NewReceiver(addr, loomConfig(s))
+	if err != nil {
+		return nil, err
+	}
+	return loomListener{rx: rx, sz: s.payload}, nil
+}
+
+func (loomTransport) dial(addr string, s scenario) (benchConn, error) {
+	tx, err := loom.NewSender(addr, loomConfig(s))
+	if err != nil {
+		return nil, err
+	}
+	return loomConn{tx: tx, sz: s.payload}, nil
+}

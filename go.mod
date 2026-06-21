@@ -5,6 +5,7 @@ go 1.25.0
 require (
 	github.com/datarhei/gosrt v0.0.0
 	github.com/zsiec/impair v0.0.0
+	github.com/zsiec/loom v0.0.0
 	github.com/zsiec/ristgo v0.0.0
 	github.com/zsiec/srtgo v0.0.0
 )
@@ -26,3 +27,5 @@ replace github.com/zsiec/srtgo => ../srtgo
 replace github.com/zsiec/impair => ../impair
 
 replace github.com/zsiec/ristgo => ../ristgo
+
+replace github.com/zsiec/loom => ../loom
