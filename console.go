@@ -48,6 +48,7 @@ func runConsole(addr, dataDir string) error {
 	mux.HandleFunc("/api/run", c.handleRun)
 	mux.HandleFunc("/api/run/status", c.handleStatus)
 	mux.HandleFunc("/api/live/start", c.handleLiveStart)
+	mux.HandleFunc("/api/live/params", c.handleLiveParams)
 	// COMPOSE mode: the Scenario Composer (deterministic fate-strip preview),
 	// mounted same-origin so the iframe's /api/preview calls just work.
 	mux.HandleFunc("/compose", serveBuilderPage)

@@ -16,23 +16,26 @@ func (c *cockpit) handleLiveStart(w http.ResponseWriter, r *http.Request) {
 	if !validImpl(impl) {
 		impl = "gosrt"
 	}
+	params := mergeParams(impl, r.URL.Query())
+	sig := paramSig(impl, params)
 	c.liveMu.Lock()
 	switch {
-	case c.liveURL != "" && c.liveImpl == impl:
+	case c.liveURL != "" && c.liveImpl == impl && c.liveParamSig == sig:
 		url := c.liveURL
 		c.liveMu.Unlock()
-		respondJSON(w, map[string]any{"url": url, "impl": impl})
+		respondJSON(w, map[string]any{"url": url, "impl": impl, "params": params})
 		return
-	case (c.liveURL != "" || c.liveErr != "") && c.liveImpl != impl:
-		// re-arm onto a different implementation: tear down + reboot.
+	case (c.liveURL != "" || c.liveErr != "") && (c.liveImpl != impl || c.liveParamSig != sig):
+		// re-arm onto a different implementation or a changed knob: tear down + reboot.
 		old := c.liveSess
-		c.liveSess, c.liveURL, c.liveErr, c.liveStarting, c.liveImpl = nil, "", "", true, impl
+		c.liveSess, c.liveURL, c.liveErr, c.liveStarting = nil, "", "", true
+		c.liveImpl, c.liveParams, c.liveParamSig = impl, params, sig
 		c.liveMu.Unlock()
 		go func() {
 			if old != nil {
 				old.shutdown()
 			}
-			c.bootLive(impl)
+			c.bootLive(impl, params)
 		}()
 		respondJSON(w, map[string]any{"starting": true, "impl": impl})
 		return
@@ -46,21 +49,29 @@ func (c *cockpit) handleLiveStart(w http.ResponseWriter, r *http.Request) {
 		respondJSON(w, map[string]any{"starting": true, "impl": c.liveImpl})
 		return
 	}
-	c.liveStarting, c.liveImpl = true, impl
+	c.liveStarting, c.liveImpl, c.liveParams, c.liveParamSig = true, impl, params, sig
 	c.liveMu.Unlock()
-	go c.bootLive(impl)
+	go c.bootLive(impl, params)
 	respondJSON(w, map[string]any{"starting": true, "impl": impl})
 }
 
-// bootLive prepares the player pipeline for impl and serves it on an ephemeral port.
-func (c *cockpit) bootLive(impl string) {
+// handleLiveParams returns the per-implementation tunable-knob spec the LIVE
+// console renders its controls from.
+func (c *cockpit) handleLiveParams(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_, _ = w.Write([]byte(liveParamsJSON()))
+}
+
+// bootLive prepares the player pipeline for impl + its tuned params and serves it
+// on an ephemeral port.
+func (c *cockpit) bootLive(impl string, params map[string]string) {
 	fail := func(msg string) {
 		c.liveMu.Lock()
 		c.liveErr = msg
 		c.liveStarting = false
 		c.liveMu.Unlock()
 	}
-	sess, err := preparePlayerSession(impl)
+	sess, err := preparePlayerSession(impl, params)
 	if err != nil {
 		fail(err.Error())
 		return

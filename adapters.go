@@ -90,6 +90,12 @@ func gosrtConfig(s scenario) gosrt.Config {
 	if s.maxBW > 0 {
 		c.MaxBW = s.maxBW // note: gosrt does not actually pace on this
 	}
+	if s.fc > 0 {
+		c.FC = uint32(s.fc)
+	}
+	if s.lossMaxTTL > 0 {
+		c.LossMaxTTL = uint32(s.lossMaxTTL)
+	}
 	pass, keyLen, _, _ := encParams(s.enc)
 	if pass != "" {
 		c.Passphrase = pass
@@ -188,6 +194,16 @@ func srtgoConfig(s scenario) srtgo.Config {
 	}
 	if s.mode == "file" {
 		c.TransType = srtgo.TransTypeFile
+	}
+	if s.fc > 0 {
+		c.FC = s.fc
+	}
+	if s.lossMaxTTL > 0 {
+		c.LossMaxTTL = s.lossMaxTTL
+	}
+	if s.nakReportOff {
+		off := false
+		c.NAKReport = &off
 	}
 	if s.fec {
 		c.PacketFilter = "fec,cols:10,rows:5,layout:staircase,arq:onreq"

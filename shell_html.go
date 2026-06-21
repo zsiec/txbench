@@ -124,6 +124,24 @@ const shellCSS = `
   .livebar .lpbtn:hover{color:var(--ink2);border-color:var(--ink2);z-index:1;position:relative;}
   .livebar .lpbtn.on{color:#fff;background:var(--accent);border-color:var(--accent);z-index:2;position:relative;}
   .livebar .livehint{font-size:.62rem;color:var(--muted);letter-spacing:.02em;}
+  /* per-impl parameter lab */
+  .liveparams{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem 1.05rem;padding:.55rem 1.2rem;border-bottom:1px solid var(--line2);background:var(--panel);flex:0 0 auto;}
+  .liveparams:empty{display:none;}
+  .liveparams .lphdr{display:flex;flex-direction:column;gap:.12rem;align-self:center;margin-right:.35rem;white-space:nowrap;}
+  .liveparams .lphdr b{font-size:.5rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;}
+  .liveparams .lphdr span{font-size:.46rem;letter-spacing:.04em;color:var(--faint);}
+  .lpk{display:inline-flex;flex-direction:column;gap:.22rem;}
+  .lpk>label{font-size:.46rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);white-space:nowrap;display:flex;justify-content:space-between;gap:.6em;cursor:help;}
+  .lpk>label .lpval{color:var(--ink2);font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:0;text-transform:none;}
+  .lpk input[type=range]{width:94px;height:13px;accent-color:var(--accent);cursor:pointer;margin:0;}
+  .lpk select{font:inherit;font-size:.52rem;background:var(--panel2);color:var(--ink2);border:1px solid var(--line2);padding:.16rem .3rem;cursor:pointer;}
+  .lpk .lptog{font:inherit;font-size:.5rem;letter-spacing:.1em;padding:.22rem 0;width:94px;border:1px solid var(--line2);background:var(--panel2);color:var(--faint);cursor:pointer;text-transform:uppercase;}
+  .lpk .lptog.on{color:#fff;background:var(--accent);border-color:var(--accent);}
+  .liveparams .lpact{display:inline-flex;align-items:center;gap:.7rem;margin-left:auto;align-self:center;}
+  .lpapply{font:inherit;font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;padding:.34rem .85rem;border:1px solid var(--line2);background:transparent;color:var(--faint);cursor:pointer;}
+  .lpapply.dirty{border-color:var(--accent);background:var(--accent);color:#fff;}
+  .lpreset{font:inherit;font-size:.5rem;letter-spacing:.05em;color:var(--faint);background:none;border:none;cursor:pointer;text-decoration:underline;}
+  .lpreset:hover,.lpapply:hover{color:var(--ink2);} .lpapply.dirty:hover{color:#fff;}
   .livestage{position:relative;flex:1 1 auto;min-height:0;background:var(--bg2);}
   .liveframe{width:100%;height:100%;border:0;display:block;}
   .liveboot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;text-align:center;color:var(--muted);padding:2rem;}
@@ -169,6 +187,7 @@ const shellModes = `
         <span class="lpgrp"><span class="lpfam">RIST</span><button class="lpbtn" data-impl="ristgo">ristgo</button><button class="lpbtn" data-impl="librist">librist</button><button class="lpbtn" data-impl="ristrust">ristrust</button></span>
         <span class="lpgrp"><span class="lpfam">MoQ</span><button class="lpbtn" data-impl="prism">Prism</button></span></span>
       <span class="livehint" id="livehint">impair the SRT contribution (first mile) via gosrt — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean</span></div>
+    <div class="liveparams" id="liveparams"></div>
     <div class="livestage" id="livestage">
       <div class="liveboot" id="liveboot"><span class="ic">▶</span><h2>Live session idle</h2>
         <p>Boot Prism's real WebCodecs player with its decoded picture flowing through a swappable impair relay. Then drag loss / burst / delay and watch the actual rendered frames freeze, tear, and fall behind the audio — live.</p>
@@ -272,20 +291,65 @@ const shellJS = `
     ristrust:"impair the RIST contribution (first mile) via ristrust (Rust) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     prism:"impair the MoQ delivery (downlink) via Prism — QUIC's reliable streams HOL-block under burst, the picture collapses & desyncs; the contribution is clean"
   };
+  // per-impl parameter lab: controls fetched from /api/live/params. Changing a
+  // knob re-arms the leg (transport config is connection-time) while the toxic
+  // faders stay hot; values persist per impl, so switching back restores them.
+  var LIVE_SPEC={}, liveVals={}, liveDirty=false;
+  var liveFam={gosrt:"SRT",srtgo:"SRT",libsrt:"SRT",srtrust:"SRT",ristgo:"RIST",librist:"RIST",ristrust:"RIST",prism:"MoQ"};
+  function lpEsc(s){ return (""+s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function implVals(impl){
+    if(!liveVals[impl]){ var v={}; (LIVE_SPEC[impl]||[]).forEach(function(p){ v[p.key]=p.def; }); liveVals[impl]=v; }
+    return liveVals[impl];
+  }
+  function paramQS(impl){ var v=liveVals[impl]||{}, s=""; for(var k in v){ s+="&p_"+k+"="+encodeURIComponent(v[k]); } return s; }
+  function lpFmt(p,val){ return val+(p.unit?(" "+p.unit):""); }
+  function lpDirty(d){ liveDirty=d; var a=document.getElementById("lpapply"); if(a) a.classList.toggle("dirty",d); }
+  function renderParams(impl){
+    var box=document.getElementById("liveparams"); if(!box) return;
+    var spec=LIVE_SPEC[impl]; if(!spec){ box.innerHTML=""; return; }
+    var v=implVals(impl);
+    var h='<div class="lphdr"><b>Tune · '+lpEsc(impl)+'</b><span>'+(liveFam[impl]||"")+' · '+spec.length+' knob'+(spec.length>1?'s':'')+'</span></div>';
+    spec.forEach(function(p){
+      var cur=v[p.key];
+      if(p.kind==="range"){
+        h+='<div class="lpk"><label title="'+lpEsc(p.help)+'">'+lpEsc(p.label)+'<span class="lpval" id="lv_'+p.key+'">'+lpEsc(lpFmt(p,cur))+'</span></label>'+
+           '<input type="range" id="li_'+p.key+'" min="'+p.min+'" max="'+p.max+'" step="'+(p.step||1)+'" value="'+lpEsc(cur)+'"></div>';
+      } else if(p.kind==="select"){
+        var o=""; (p.opts||[]).forEach(function(x){ o+='<option value="'+lpEsc(x)+'"'+(x===cur?" selected":"")+'>'+lpEsc(x)+'</option>'; });
+        h+='<div class="lpk"><label title="'+lpEsc(p.help)+'">'+lpEsc(p.label)+'</label><select id="li_'+p.key+'">'+o+'</select></div>';
+      } else {
+        var on=(cur==="on"||cur===true||cur==="true");
+        h+='<div class="lpk"><label title="'+lpEsc(p.help)+'">'+lpEsc(p.label)+'</label><button class="lptog'+(on?" on":"")+'" id="li_'+p.key+'">'+(on?"On":"Off")+'</button></div>';
+      }
+    });
+    h+='<div class="lpact"><button class="lpreset" id="lpreset">reset</button><button class="lpapply" id="lpapply">apply</button></div>';
+    box.innerHTML=h;
+    spec.forEach(function(p){
+      var el=document.getElementById("li_"+p.key); if(!el) return;
+      if(p.kind==="range"){ el.addEventListener("input",function(){ v[p.key]=el.value; var lv=document.getElementById("lv_"+p.key); if(lv) lv.textContent=lpFmt(p,el.value); lpDirty(true); }); }
+      else if(p.kind==="select"){ el.addEventListener("change",function(){ v[p.key]=el.value; lpDirty(true); }); }
+      else { el.addEventListener("click",function(){ var on=el.classList.toggle("on"); el.textContent=on?"On":"Off"; v[p.key]=on?"on":"off"; lpDirty(true); }); }
+    });
+    document.getElementById("lpapply").addEventListener("click",function(){ if(liveDirty) liveStart(impl); });
+    document.getElementById("lpreset").addEventListener("click",function(){ delete liveVals[impl]; implVals(impl); renderParams(impl); lpDirty(true); });
+    lpDirty(false);
+  }
+
   function liveStart(impl){
     if(impl) liveImpl=impl;
     var my=liveImpl, boot=document.getElementById("liveboot"), frame=document.getElementById("liveframe");
     document.querySelectorAll(".lpbtn").forEach(function(b){ b.classList.toggle("on", b.dataset.impl===liveImpl); });
     var hint=document.getElementById("livehint"); if(hint) hint.textContent=liveHints[liveImpl]||liveHints.gosrt;
+    renderParams(my);
     liveUp=false;
     if(frame) frame.hidden=true;
     if(boot){ boot.style.display=""; boot.innerHTML='<span class="ic spin">◐</span><h2>Arming '+my+'…</h2>'+
       '<p>Booting Prism (clean MoQ downlink) and the impaired leg run by '+my+' — a few seconds.</p>'; }
     (function poll(){
       if(my!==liveImpl) return; // superseded by a newer selection
-      fetch("/api/live/start?impl="+my,{method:"POST"}).then(function(r){return r.json();}).then(function(s){
+      fetch("/api/live/start?impl="+my+paramQS(my),{method:"POST"}).then(function(r){return r.json();}).then(function(s){
         if(my!==liveImpl) return;
-        if(s.url && s.impl===my){ liveUp=true; frame.src=s.url; frame.hidden=false; if(boot) boot.style.display="none"; }
+        if(s.url && s.impl===my){ liveUp=true; frame.src=s.url; frame.hidden=false; if(boot) boot.style.display="none"; lpDirty(false); }
         else if(s.error){ if(boot) boot.innerHTML='<span class="ic err">⚠</span><h2 class="err">Live session unavailable</h2><p>'+s.error+'</p>'; }
         else setTimeout(poll,1000);
       }).catch(function(){ setTimeout(poll,1500); });
@@ -293,5 +357,6 @@ const shellJS = `
   }
   document.querySelectorAll(".lpbtn").forEach(function(b){ b.addEventListener("click", function(){ if(b.dataset.impl!==liveImpl) liveStart(b.dataset.impl); }); });
   var livego=document.getElementById("livego"); if(livego) livego.addEventListener("click", function(){ liveStart(liveImpl); });
+  fetch("/api/live/params").then(function(r){return r.json();}).then(function(spec){ LIVE_SPEC=spec||{}; renderParams(liveImpl); }).catch(function(){});
 })();
 `

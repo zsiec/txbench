@@ -33,7 +33,7 @@ import (
 // Must be viewed in a real browser (WebTransport is a secure-context API — use
 // the printed http://127.0.0.1 URL).
 func runPlayer(addr string) error {
-	sess, err := preparePlayerSession("gosrt")
+	sess, err := preparePlayerSession("gosrt", defaultParams("gosrt"))
 	if err != nil {
 		return err
 	}
@@ -48,9 +48,9 @@ func runPlayer(addr string) error {
 }
 
 // preparePlayerSession resolves Prism, builds it, and starts the live pipeline
-// with the given implementation (gosrt|srtgo|ristgo|prism). Shared by -player and
-// the console's LIVE mode. An unknown impl defaults to gosrt.
-func preparePlayerSession(impl string) (*playerSession, error) {
+// with the given implementation and its tuned params. Shared by -player and the
+// console's LIVE mode. An unknown impl defaults to gosrt.
+func preparePlayerSession(impl string, params map[string]string) (*playerSession, error) {
 	if !validImpl(impl) {
 		impl = "gosrt"
 	}
@@ -67,7 +67,7 @@ func preparePlayerSession(impl string) (*playerSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	return startPlayer(prismBin, ts, webDir, impl)
+	return startPlayer(prismBin, ts, webDir, impl, params)
 }
 
 // playerMux wires the player session's routes: the cert-hash (clean downlink
@@ -103,7 +103,7 @@ type playerSession struct {
 
 // startPlayer boots Prism (clean MoQ downlink + stdin ingest) and the impaired
 // leg for impl, piping the recovered TS into Prism's stdin.
-func startPlayer(prismBin, ts, webDir, impl string) (*playerSession, error) {
+func startPlayer(prismBin, ts, webDir, impl string, params map[string]string) (*playerSession, error) {
 	proto := implProto(impl)
 	wtPort, err := freeUDPPort()
 	if err != nil {
@@ -158,9 +158,10 @@ func startPlayer(prismBin, ts, webDir, impl string) (*playerSession, error) {
 	var contribClose func()
 	deliveryAddr := fmt.Sprintf(":%d", wtPort) // clean downlink (contribution modes)
 	if proto == "moq" {
-		relay, deliveryAddr, contribClose, err = startMoQDelivery(ctx, cleanEng, wtPort, ts, stdin)
+		rate := pFloat(params, "contrib_rate", 8) * 1e6 / 8
+		relay, deliveryAddr, contribClose, err = startMoQDelivery(ctx, cleanEng, wtPort, ts, stdin, rate)
 	} else {
-		relay, contribClose, err = startContribution(ctx, impl, ts, stdin)
+		relay, contribClose, err = startContribution(ctx, impl, ts, stdin, params)
 	}
 	if err != nil {
 		cancel()

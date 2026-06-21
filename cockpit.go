@@ -75,7 +75,9 @@ type cockpit struct {
 	liveURL      string
 	liveErr      string
 	liveStarting bool
-	liveImpl     string // current implementation under test: gosrt | srtgo | ristgo | prism
+	liveImpl     string            // current implementation under test: gosrt | srtgo | ristgo | prism
+	liveParams   map[string]string // current per-impl tuned knobs
+	liveParamSig string            // signature of (impl, params) for re-arm detection
 	liveSess     *playerSession
 }
 

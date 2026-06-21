@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	iengine "github.com/zsiec/impair/engine"
@@ -112,29 +114,166 @@ func (s ristContribRelay) relayStats() (uint64, uint64) {
 }
 func (s ristContribRelay) closeRelay() { s.r.Close() }
 
+// --- per-impl config builders: map the tuned params onto each library's surface ---
+
+// srtScenario builds the SRT live config from the impl's tuned knobs. gosrt
+// ignores what it locks (it doesn't pace MaxBW and forces NAK on) — its spec
+// simply doesn't offer those keys, so they're absent here and stay at defaults.
+func srtScenario(params map[string]string) scenario {
+	sc := scenario{
+		mode:       "live",
+		latency:    pDur(params, "latency", 120),
+		payload:    pInt(params, "payload", 1316),
+		enc:        pStr(params, "enc", "none"),
+		fc:         pInt(params, "fc", 0),
+		lossMaxTTL: pInt(params, "lossmaxttl", 0),
+		fec:        pBool(params, "fec", false),
+	}
+	if mbps := pFloat(params, "maxbw", 0); mbps > 0 {
+		sc.maxBW = int64(mbps * 1e6 / 8)
+	}
+	if !pBool(params, "nakreport", true) {
+		sc.nakReportOff = true
+	}
+	return sc
+}
+
+func bit(b bool) string {
+	if b {
+		return "1"
+	}
+	return "0"
+}
+
+// libsrtURL builds an ffmpeg srt:// endpoint with the tuned knobs as URL params.
+func libsrtURL(addr, mode string, params map[string]string) string {
+	q := "mode=" + mode + "&transtype=live"
+	q += "&latency=" + strconv.Itoa(pInt(params, "latency", 120))
+	if mbps := pFloat(params, "maxbw", 0); mbps > 0 {
+		q += "&maxbw=" + strconv.FormatInt(int64(mbps*1e6/8), 10)
+	} else {
+		q += "&maxbw=-1&oheadbw=" + strconv.Itoa(pInt(params, "oheadbw", 25))
+	}
+	q += "&pkt_size=" + strconv.Itoa(pInt(params, "pkt_size", 1316))
+	q += "&ffs=" + strconv.Itoa(pInt(params, "ffs", 25600))
+	q += "&mss=" + strconv.Itoa(pInt(params, "mss", 1500))
+	q += "&tlpktdrop=" + bit(pBool(params, "tlpktdrop", true))
+	q += "&nakreport=" + bit(pBool(params, "nakreport", true))
+	if enc := pStr(params, "enc", "none"); enc != "none" {
+		q += "&passphrase=" + url.QueryEscape(passphrase) + "&pbkeylen=" + strconv.Itoa(aesKeyLen(enc))
+	}
+	return "srt://" + addr + "?" + q
+}
+
+// srtrustFlags are the CLI flags our tx_sender/tx_receiver examples parse onto
+// the srtrust Config builder. Applied identically to caller and listener.
+func srtrustFlags(params map[string]string) []string {
+	a := []string{
+		"--latency", strconv.Itoa(pInt(params, "latency", 120)),
+		"--flow-window", strconv.Itoa(pInt(params, "flow_window", 8192)),
+		"--mtu", strconv.Itoa(pInt(params, "mtu", 1500)),
+	}
+	if mbps := pFloat(params, "maxbw", 0); mbps > 0 {
+		a = append(a, "--maxbw", strconv.FormatInt(int64(mbps*1e6/8), 10))
+	}
+	if g := pInt(params, "fec_group", 0); g > 0 {
+		a = append(a, "--fec", strconv.Itoa(g))
+	}
+	if enc := pStr(params, "enc", "none"); enc != "none" {
+		a = append(a, "--passphrase", passphrase, "--key-size", strconv.Itoa(aesKeyLen(enc)*8))
+	}
+	return a
+}
+
+func ristProfile(p string) ristgo.Profile {
+	switch p {
+	case "main":
+		return ristgo.ProfileMain
+	case "advanced":
+		return ristgo.ProfileAdvanced
+	default:
+		return ristgo.ProfileSimple
+	}
+}
+
+func ristProfileNum(p string) string {
+	switch p {
+	case "main":
+		return "1"
+	case "advanced":
+		return "2"
+	default:
+		return "0"
+	}
+}
+
+func ccNum(c string) string {
+	switch c {
+	case "off":
+		return "0"
+	case "aggressive":
+		return "2"
+	default:
+		return "1"
+	}
+}
+
+// ristOpts builds ristgo dial/listen options from the tuned knobs.
+func ristOpts(params map[string]string) []ristgo.Option {
+	opts := []ristgo.Option{
+		ristgo.WithProfile(ristProfile(pStr(params, "profile", "simple"))),
+		ristgo.WithBuffer(pDur(params, "buffer", 200)),
+		ristgo.WithRTT(pDur(params, "rtt_min", 5), pDur(params, "rtt_max", 500)),
+	}
+	if r := pInt(params, "reorder", 0); r > 0 {
+		opts = append(opts, ristgo.WithReorderBuffer(time.Duration(r)*time.Millisecond))
+	}
+	if mbps := pFloat(params, "max_bitrate", 100); mbps > 0 {
+		opts = append(opts, ristgo.WithMaxBitrate(int(mbps*1000)))
+	}
+	if pBool(params, "fec", false) {
+		opts = append(opts, ristgo.WithFEC(10, 5))
+	}
+	return opts
+}
+
+// ristrustQuery is the rist:// query string for the ristrust example endpoints.
+func ristrustQuery(params map[string]string) string {
+	v := url.Values{}
+	v.Set("buffer", strconv.Itoa(pInt(params, "buffer", 200)))
+	v.Set("rtt-min", strconv.Itoa(pInt(params, "rtt_min", 5)))
+	v.Set("rtt-max", strconv.Itoa(pInt(params, "rtt_max", 500)))
+	v.Set("reorder-buffer", strconv.Itoa(pInt(params, "reorder", 15)))
+	v.Set("profile", ristProfileNum(pStr(params, "profile", "simple")))
+	v.Set("congestion-control", ccNum(pStr(params, "congestion", "normal")))
+	v.Set("max-retries", strconv.Itoa(pInt(params, "max_retries", 20)))
+	return v.Encode()
+}
+
 // startContribution runs the impl's sender -> impaired relay -> receiver, pushes
-// the looped ts, and copies the recovered TS to dst (Prism's stdin). It returns
-// the live-tunable relay (for the faders) and a teardown func.
-func startContribution(ctx context.Context, impl, ts string, dst io.Writer) (contribRelay, func(), error) {
+// the looped ts, and copies the recovered TS to dst (Prism's stdin), configured
+// by the impl's tuned params. It returns the live-tunable relay (faders) and a
+// teardown func.
+func startContribution(ctx context.Context, impl, ts string, dst io.Writer, params map[string]string) (contribRelay, func(), error) {
 	clean, err := iscn.Build(iscn.Scenario{Seed: 0xC0FFEE})
 	if err != nil {
 		return nil, nil, err
 	}
 	switch impl {
 	case "ristgo":
-		return startRistContribution(ctx, clean, ts, dst)
+		return startRistContribution(ctx, clean, ts, dst, params)
 	case "librist":
-		return startLibristContribution(ctx, clean, ts, dst)
+		return startLibristContribution(ctx, clean, ts, dst, params)
 	case "ristrust":
-		return startRistrustContribution(ctx, clean, ts, dst)
+		return startRistrustContribution(ctx, clean, ts, dst, params)
 	case "libsrt":
-		return startLibsrtContribution(ctx, clean, ts, dst)
+		return startLibsrtContribution(ctx, clean, ts, dst, params)
 	case "srtrust":
-		return startSrtrustContribution(ctx, clean, ts, dst)
+		return startSrtrustContribution(ctx, clean, ts, dst, params)
 	case "srtgo":
-		return startSrtContribution(ctx, clean, ts, dst, srtgoTransport{})
+		return startSrtContribution(ctx, clean, ts, dst, params, srtgoTransport{})
 	default: // gosrt
-		return startSrtContribution(ctx, clean, ts, dst, gosrtTransport{})
+		return startSrtContribution(ctx, clean, ts, dst, params, gosrtTransport{})
 	}
 }
 
@@ -142,7 +281,7 @@ func startContribution(ctx context.Context, impl, ts string, dst io.Writer) (con
 // libsrt-backed srt://) as a subprocess pair: a listener whose recovered TS is
 // piped to dst (Prism's stdin), an impaired relay on the contribution, and a
 // caller looping the file through it. libsrt's ARQ recovers within the latency.
-func startLibsrtContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+func startLibsrtContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer, params map[string]string) (contribRelay, func(), error) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		return nil, nil, fmt.Errorf("ffmpeg (libsrt) not found")
 	}
@@ -153,7 +292,7 @@ func startLibsrtContribution(ctx context.Context, eng *iengine.Engine, ts string
 	lAddr := fmt.Sprintf("127.0.0.1:%d", lport)
 	// receiver: SRT listener -> recovered TS on stdout -> dst.
 	recv := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error",
-		"-i", fmt.Sprintf("srt://%s?mode=listener&latency=120&transtype=live", lAddr),
+		"-i", libsrtURL(lAddr, "listener", params),
 		"-c", "copy", "-f", "mpegts", "-")
 	rout, err := recv.StdoutPipe()
 	if err != nil {
@@ -173,7 +312,7 @@ func startLibsrtContribution(ctx context.Context, eng *iengine.Engine, ts string
 	// sender: loop the file -> caller -> relay.
 	send := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-re",
 		"-stream_loop", "-1", "-i", ts, "-c", "copy", "-f", "mpegts",
-		fmt.Sprintf("srt://%s?mode=caller&latency=120&transtype=live", rl.Addr()))
+		libsrtURL(rl.Addr(), "caller", params))
 	if err := send.Start(); err != nil {
 		rl.Close()
 		killProc(recv)
@@ -187,12 +326,19 @@ func startLibsrtContribution(ctx context.Context, eng *iengine.Engine, ts string
 // ristreceiver CLI, RIST Simple) through the dual-port impair relay. The tools are
 // UDP-I/O: we stream the clip to the sender's UDP feed, and drain the receiver's
 // UDP output into dst (Prism's stdin). Its ARQ recovers the impaired contribution.
-func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer, params map[string]string) (contribRelay, func(), error) {
 	senderBin, recvBin, dylibDir := libristTools()
 	if senderBin == "" || recvBin == "" {
 		return nil, nil, fmt.Errorf("libRIST tools (ristsender/ristreceiver) not found; set RISTGO_LIBRIST_TOOLS")
 	}
 	env := append(os.Environ(), loaderEnv(dylibDir))
+	prof := ristProfileNum(pStr(params, "profile", "simple"))
+	buf := strconv.Itoa(pInt(params, "buffer", 200))
+	// recovery knobs (rtt/reorder) on the receiver input; pacing (cc/bandwidth) on the sender output.
+	recvQ := fmt.Sprintf("?rtt-min=%d&rtt-max=%d&reorder-buffer=%d",
+		pInt(params, "rtt_min", 5), pInt(params, "rtt_max", 500), pInt(params, "reorder", 15))
+	sendQ := fmt.Sprintf("?congestion-control=%s&bandwidth=%d",
+		ccNum(pStr(params, "congestion", "normal")), int(pFloat(params, "bandwidth", 100)*1000))
 	rport, err := freeEvenPort()
 	if err != nil {
 		return nil, nil, err
@@ -214,8 +360,8 @@ func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts strin
 	}
 	go copyUDPTo(sink, dst)
 
-	recv := exec.CommandContext(ctx, recvBin, "-p", "0", "-b", "200",
-		"-i", fmt.Sprintf("rist://@%s", recvAddr), "-o", fmt.Sprintf("udp://127.0.0.1:%d", sinkPort))
+	recv := exec.CommandContext(ctx, recvBin, "-p", prof, "-b", buf,
+		"-i", fmt.Sprintf("rist://@%s%s", recvAddr, recvQ), "-o", fmt.Sprintf("udp://127.0.0.1:%d", sinkPort))
 	recv.Env = env
 	if err := recv.Start(); err != nil {
 		sink.Close()
@@ -234,8 +380,8 @@ func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts strin
 		return nil, nil, fmt.Errorf("librist relay: %w", err)
 	}
 
-	send := exec.CommandContext(ctx, senderBin, "-p", "0", "-b", "200",
-		"-i", fmt.Sprintf("udp://@127.0.0.1:%d", feedPort), "-o", fmt.Sprintf("rist://%s", rl.RTPAddr()))
+	send := exec.CommandContext(ctx, senderBin, "-p", prof, "-b", buf,
+		"-i", fmt.Sprintf("udp://@127.0.0.1:%d", feedPort), "-o", fmt.Sprintf("rist://%s%s", rl.RTPAddr(), sendQ))
 	send.Env = env
 	if err := send.Start(); err != nil {
 		rl.Close()
@@ -268,7 +414,7 @@ func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts strin
 // RIST Simple) through the dual-port impair relay. Unlike libRIST these are
 // stdin/stdout: the sender reads the clip on stdin, the receiver writes the
 // recovered TS to stdout -> dst (Prism's stdin). Its ARQ recovers the contribution.
-func startRistrustContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+func startRistrustContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer, params map[string]string) (contribRelay, func(), error) {
 	senderBin := ristrustExample("sender")
 	recvBin := ristrustExample("receiver")
 	if senderBin == "" || recvBin == "" {
@@ -279,8 +425,9 @@ func startRistrustContribution(ctx context.Context, eng *iengine.Engine, ts stri
 		return nil, nil, err
 	}
 	recvAddr := fmt.Sprintf("127.0.0.1:%d", rport)
+	q := ristrustQuery(params)
 
-	recv := exec.CommandContext(ctx, recvBin, fmt.Sprintf("rist://%s?buffer=200", recvAddr)) // RIST -> stdout
+	recv := exec.CommandContext(ctx, recvBin, fmt.Sprintf("rist://%s?%s", recvAddr, q)) // RIST -> stdout
 	rout, err := recv.StdoutPipe()
 	if err != nil {
 		return nil, nil, err
@@ -300,7 +447,7 @@ func startRistrustContribution(ctx context.Context, eng *iengine.Engine, ts stri
 		return nil, nil, fmt.Errorf("ristrust relay: %w", err)
 	}
 
-	send := exec.CommandContext(ctx, senderBin, fmt.Sprintf("rist://%s?buffer=200", rl.RTPAddr())) // stdin -> RIST
+	send := exec.CommandContext(ctx, senderBin, fmt.Sprintf("rist://%s?%s", rl.RTPAddr(), q)) // stdin -> RIST
 	sin, err := send.StdinPipe()
 	if err != nil {
 		rl.Close()
@@ -322,7 +469,7 @@ func startRistrustContribution(ctx context.Context, eng *iengine.Engine, ts stri
 // streaming examples we add to its crate) through the single-flow impair relay,
 // stdin/stdout like ristrust: the sender reads the clip on stdin and pushes SRT to
 // the relay, the receiver listens and writes the recovered TS to stdout -> dst.
-func startSrtrustContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+func startSrtrustContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer, params map[string]string) (contribRelay, func(), error) {
 	senderBin := srtrustExample("tx_sender")
 	recvBin := srtrustExample("tx_receiver")
 	if senderBin == "" || recvBin == "" {
@@ -333,8 +480,9 @@ func startSrtrustContribution(ctx context.Context, eng *iengine.Engine, ts strin
 		return nil, nil, err
 	}
 	lAddr := fmt.Sprintf("127.0.0.1:%d", lport)
+	flags := srtrustFlags(params)
 
-	recv := exec.CommandContext(ctx, recvBin, fmt.Sprint(lport)) // SRT listener -> stdout
+	recv := exec.CommandContext(ctx, recvBin, append([]string{fmt.Sprint(lport)}, flags...)...) // SRT listener -> stdout
 	rout, err := recv.StdoutPipe()
 	if err != nil {
 		return nil, nil, err
@@ -354,7 +502,7 @@ func startSrtrustContribution(ctx context.Context, eng *iengine.Engine, ts strin
 		return nil, nil, fmt.Errorf("srtrust relay: %w", err)
 	}
 
-	send := exec.CommandContext(ctx, senderBin, rl.Addr()) // stdin -> SRT caller -> relay
+	send := exec.CommandContext(ctx, senderBin, append([]string{rl.Addr()}, flags...)...) // stdin -> SRT caller -> relay
 	sin, err := send.StdinPipe()
 	if err != nil {
 		rl.Close()
@@ -409,8 +557,8 @@ func copyUDPTo(conn *net.UDPConn, w io.Writer) {
 // the returned addr), so the faders stress the delivery network; QUIC's reliable
 // streams HOL-block under burst with no recovery in the live window. Returns the
 // relay, the addr the browser dials, and a teardown.
-func startMoQDelivery(ctx context.Context, eng *iengine.Engine, wtPort int, ts string, dst io.Writer) (contribRelay, string, func(), error) {
-	go ristPushLoop(ctx, dst, ts, moqRateBytesPerSec) // clean contribution into Prism
+func startMoQDelivery(ctx context.Context, eng *iengine.Engine, wtPort int, ts string, dst io.Writer, rateBytesPerSec float64) (contribRelay, string, func(), error) {
+	go ristPushLoop(ctx, dst, ts, rateBytesPerSec) // clean contribution into Prism
 	rl, err := irelay.New(eng, fmt.Sprintf("127.0.0.1:%d", wtPort), nil)
 	if err != nil {
 		return nil, "", nil, fmt.Errorf("moq downlink relay: %w", err)
@@ -421,8 +569,8 @@ func startMoQDelivery(ctx context.Context, eng *iengine.Engine, wtPort int, ts s
 
 // startSrtContribution: tr's sender -> impaired single-flow relay -> tr's
 // receiver -> dst. The SRT impl's ARQ recovers the impaired uplink within budget.
-func startSrtContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer, tr srtTransport) (contribRelay, func(), error) {
-	sc := scenario{mode: "live", latency: 120 * time.Millisecond, payload: 1316, enc: "none"}
+func startSrtContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer, params map[string]string, tr srtTransport) (contribRelay, func(), error) {
+	sc := srtScenario(params)
 	ln, err := tr.listen("127.0.0.1:0", sc) // receiver
 	if err != nil {
 		return nil, nil, fmt.Errorf("srt receiver: %w", err)
@@ -453,13 +601,13 @@ func startSrtContribution(ctx context.Context, eng *iengine.Engine, ts string, d
 
 // startRistContribution: ristgo sender -> impaired even/odd relay -> ristgo
 // receiver -> dst. RIST's ARQ recovers the impaired contribution.
-func startRistContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+func startRistContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer, params map[string]string) (contribRelay, func(), error) {
 	port, err := freeEvenPort()
 	if err != nil {
 		return nil, nil, err
 	}
 	ristAddr := fmt.Sprintf("127.0.0.1:%d", port)
-	opts := []ristgo.Option{ristgo.WithProfile(ristgo.ProfileSimple), ristgo.WithBuffer(200 * time.Millisecond)}
+	opts := ristOpts(params)
 	recv, err := ristgo.Listen(ctx, ristAddr, opts...) // receiver (io.Reader)
 	if err != nil {
 		return nil, nil, fmt.Errorf("rist receiver: %w", err)

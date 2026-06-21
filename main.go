@@ -22,11 +22,15 @@ type scenario struct {
 	fec     bool
 	payload int
 	latency time.Duration
-	maxBW   int64   // 0 = uncapped (libs differ; see adapters)
-	offered float64 // offered load Mbps; 0 = unpaced (max)
-	durSec  float64 // paced runs: target transfer seconds (sets total bytes)
-	fixedMB int     // unpaced runs: total MB to transfer
-	im      impairment
+	maxBW   int64 // 0 = uncapped (libs differ; see adapters)
+	// LIVE per-impl knobs (0/false = library default; unused by the matrix).
+	fc           int     // SRT flow-control window in packets
+	lossMaxTTL   int     // SRT reorder tolerance in packets
+	nakReportOff bool    // SRT: disable periodic NAK report (srtgo only; gosrt locks it on)
+	offered      float64 // offered load Mbps; 0 = unpaced (max)
+	durSec       float64 // paced runs: target transfer seconds (sets total bytes)
+	fixedMB      int     // unpaced runs: total MB to transfer
+	im           impairment
 }
 
 func (s scenario) totalBytes() int64 {
