@@ -165,7 +165,7 @@ const shellModes = `
   <section class="benchmode" data-mode="live" id="m-live"><div class="livewrap">
     <div class="livebar"><span class="livetitle">▶ Live · tune the signal</span>
       <span class="liveproto" id="liveproto"><span class="lplabel">impl</span>
-        <span class="lpgrp"><span class="lpfam">SRT</span><button class="lpbtn on" data-impl="gosrt">gosrt</button><button class="lpbtn" data-impl="srtgo">srtgo</button><button class="lpbtn" data-impl="libsrt">libsrt</button></span>
+        <span class="lpgrp"><span class="lpfam">SRT</span><button class="lpbtn on" data-impl="gosrt">gosrt</button><button class="lpbtn" data-impl="srtgo">srtgo</button><button class="lpbtn" data-impl="libsrt">libsrt</button><button class="lpbtn" data-impl="srtrust">srtrust</button></span>
         <span class="lpgrp"><span class="lpfam">RIST</span><button class="lpbtn" data-impl="ristgo">ristgo</button><button class="lpbtn" data-impl="librist">librist</button><button class="lpbtn" data-impl="ristrust">ristrust</button></span>
         <span class="lpgrp"><span class="lpfam">MoQ</span><button class="lpbtn" data-impl="prism">Prism</button></span></span>
       <span class="livehint" id="livehint">impair the SRT contribution (first mile) via gosrt — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean</span></div>
@@ -266,6 +266,7 @@ const shellJS = `
     gosrt:"impair the SRT contribution (first mile) via gosrt — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     srtgo:"impair the SRT contribution (first mile) via srtgo (libsrt binding) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     libsrt:"impair the SRT contribution (first mile) via libsrt (reference C++, ffmpeg) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
+    srtrust:"impair the SRT contribution (first mile) via srtrust (Rust) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     ristgo:"impair the RIST contribution (first mile) via ristgo — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     librist:"impair the RIST contribution (first mile) via libRIST (reference C, ristsender/ristreceiver) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     ristrust:"impair the RIST contribution (first mile) via ristrust (Rust) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",

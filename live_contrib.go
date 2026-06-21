@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"time"
 
 	iengine "github.com/zsiec/impair/engine"
@@ -34,6 +35,7 @@ var liveImpls = []struct{ key, label, proto string }{
 	{"gosrt", "gosrt", "srt"},
 	{"srtgo", "srtgo", "srt"},
 	{"libsrt", "libsrt", "srt"},
+	{"srtrust", "srtrust", "srt"},
 	{"ristgo", "ristgo", "rist"},
 	{"librist", "librist", "rist"},
 	{"ristrust", "ristrust", "rist"},
@@ -127,6 +129,8 @@ func startContribution(ctx context.Context, impl, ts string, dst io.Writer) (con
 		return startRistrustContribution(ctx, clean, ts, dst)
 	case "libsrt":
 		return startLibsrtContribution(ctx, clean, ts, dst)
+	case "srtrust":
+		return startSrtrustContribution(ctx, clean, ts, dst)
 	case "srtgo":
 		return startSrtContribution(ctx, clean, ts, dst, srtgoTransport{})
 	default: // gosrt
@@ -312,6 +316,75 @@ func startRistrustContribution(ctx context.Context, eng *iengine.Engine, ts stri
 	go ristPushLoop(ctx, sin, ts, moqRateBytesPerSec)
 	closer := func() { killProc(send); killProc(recv); rl.Close(); sin.Close() }
 	return ristContribRelay{rl}, closer, nil
+}
+
+// startSrtrustContribution drives the Rust srtrust (the tx_sender/tx_receiver
+// streaming examples we add to its crate) through the single-flow impair relay,
+// stdin/stdout like ristrust: the sender reads the clip on stdin and pushes SRT to
+// the relay, the receiver listens and writes the recovered TS to stdout -> dst.
+func startSrtrustContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+	senderBin := srtrustExample("tx_sender")
+	recvBin := srtrustExample("tx_receiver")
+	if senderBin == "" || recvBin == "" {
+		return nil, nil, fmt.Errorf("srtrust examples not built; set SRTRUST_DIR or `cargo build --release --example tx_sender --example tx_receiver -p srt`")
+	}
+	lport, err := freeUDPPort()
+	if err != nil {
+		return nil, nil, err
+	}
+	lAddr := fmt.Sprintf("127.0.0.1:%d", lport)
+
+	recv := exec.CommandContext(ctx, recvBin, fmt.Sprint(lport)) // SRT listener -> stdout
+	rout, err := recv.StdoutPipe()
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := recv.Start(); err != nil {
+		return nil, nil, fmt.Errorf("srtrust receiver: %w", err)
+	}
+	go func() { _, _ = io.Copy(dst, rout) }()
+	if !waitUDPBound(lport, 5*time.Second) {
+		killProc(recv)
+		return nil, nil, fmt.Errorf("srtrust receiver never bound %s", lAddr)
+	}
+
+	rl, err := irelay.New(eng, lAddr, nil) // impaired relay -> receiver
+	if err != nil {
+		killProc(recv)
+		return nil, nil, fmt.Errorf("srtrust relay: %w", err)
+	}
+
+	send := exec.CommandContext(ctx, senderBin, rl.Addr()) // stdin -> SRT caller -> relay
+	sin, err := send.StdinPipe()
+	if err != nil {
+		rl.Close()
+		killProc(recv)
+		return nil, nil, err
+	}
+	if err := send.Start(); err != nil {
+		rl.Close()
+		killProc(recv)
+		return nil, nil, fmt.Errorf("srtrust sender: %w", err)
+	}
+	time.Sleep(300 * time.Millisecond) // let the caller establish before feeding
+	go ristPushLoop(ctx, sin, ts, moqRateBytesPerSec)
+	closer := func() { killProc(send); killProc(recv); rl.Close(); sin.Close() }
+	return srtContribRelay{rl}, closer, nil
+}
+
+// srtrustExample locates a built srtrust example (SRTRUST_DIR or ~/dev/srtrust).
+func srtrustExample(name string) string {
+	dir := os.Getenv("SRTRUST_DIR")
+	if dir == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			dir = filepath.Join(home, "dev", "srtrust")
+		}
+	}
+	p := filepath.Join(dir, "target", "release", "examples", name)
+	if !isFile(p) {
+		return ""
+	}
+	return p
 }
 
 // copyUDPTo drains a UDP socket's datagrams into w (a recovered-TS sink reader).
