@@ -158,7 +158,7 @@ func startPlayer(prismBin, ts, webDir, impl string, params map[string]string) (*
 	var contribClose func()
 	deliveryAddr := fmt.Sprintf(":%d", wtPort) // clean downlink (contribution modes)
 	if proto == "moq" {
-		rate := pFloat(params, "contrib_rate", 8) * 1e6 / 8
+		rate := pFloat(params, "contrib_rate", 0) * 1e6 / 8 // 0 = realtime (PCR-paced)
 		relay, deliveryAddr, contribClose, err = startMoQDelivery(ctx, cleanEng, wtPort, ts, stdin, rate)
 	} else {
 		relay, contribClose, err = startContribution(ctx, impl, ts, stdin, params)

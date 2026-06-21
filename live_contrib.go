@@ -444,7 +444,7 @@ func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts strin
 		sink.Close()
 		return nil, nil, err
 	}
-	go ristPushLoop(ctx, feed, ts, moqRateBytesPerSec)
+	go ristPushLoop(ctx, feed, ts, clipRate(ts))
 	closer := func() { killProc(send); killProc(recv); rl.Close(); feed.Close(); sink.Close() }
 	return ristContribRelay{rl}, closer, nil
 }
@@ -499,7 +499,7 @@ func startRistrustContribution(ctx context.Context, eng *iengine.Engine, ts stri
 		return nil, nil, fmt.Errorf("ristrust sender: %w", err)
 	}
 	time.Sleep(300 * time.Millisecond) // let the caller establish before feeding
-	go ristPushLoop(ctx, sin, ts, moqRateBytesPerSec)
+	go ristPushLoop(ctx, sin, ts, clipRate(ts))
 	closer := func() { killProc(send); killProc(recv); rl.Close(); sin.Close() }
 	return ristContribRelay{rl}, closer, nil
 }
@@ -554,7 +554,7 @@ func startSrtrustContribution(ctx context.Context, eng *iengine.Engine, ts strin
 		return nil, nil, fmt.Errorf("srtrust sender: %w", err)
 	}
 	time.Sleep(300 * time.Millisecond) // let the caller establish before feeding
-	go ristPushLoop(ctx, sin, ts, moqRateBytesPerSec)
+	go ristPushLoop(ctx, sin, ts, clipRate(ts))
 	closer := func() { killProc(send); killProc(recv); rl.Close(); sin.Close() }
 	return srtContribRelay{rl}, closer, nil
 }
@@ -597,6 +597,9 @@ func copyUDPTo(conn *net.UDPConn, w io.Writer) {
 // streams HOL-block under burst with no recovery in the live window. Returns the
 // relay, the addr the browser dials, and a teardown.
 func startMoQDelivery(ctx context.Context, eng *iengine.Engine, wtPort int, ts string, dst io.Writer, rateBytesPerSec float64) (contribRelay, string, func(), error) {
+	if rateBytesPerSec <= 0 {
+		rateBytesPerSec = clipRate(ts) // 0 = realtime: the clip's native rate
+	}
 	go ristPushLoop(ctx, dst, ts, rateBytesPerSec) // clean contribution into Prism
 	rl, err := irelay.New(eng, fmt.Sprintf("127.0.0.1:%d", wtPort), nil)
 	if err != nil {
@@ -633,7 +636,7 @@ func startSrtContribution(ctx context.Context, eng *iengine.Engine, ts string, d
 		ln.Close()
 		return nil, nil, fmt.Errorf("srt sender: %w", err)
 	}
-	go ristPushLoop(ctx, sender, ts, moqRateBytesPerSec)
+	go ristPushLoop(ctx, sender, ts, clipRate(ts))
 	closer := func() { sender.Close(); rl.Close(); ln.Close() }
 	return srtContribRelay{rl}, closer, nil
 }
@@ -663,7 +666,7 @@ func startRistContribution(ctx context.Context, eng *iengine.Engine, ts string, 
 		recv.Close()
 		return nil, nil, fmt.Errorf("rist sender: %w", err)
 	}
-	go ristPushLoop(ctx, send, ts, moqRateBytesPerSec)
+	go ristPushLoop(ctx, send, ts, clipRate(ts))
 	closer := func() { send.Close(); rl.Close(); recv.Close() }
 	return ristContribRelay{rl}, closer, nil
 }

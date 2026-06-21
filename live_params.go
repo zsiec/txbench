@@ -137,7 +137,7 @@ var liveParamSpecs = map[string][]liveParam{
 	},
 	// MoQ — Prism (delivery is impairment-dominant; the faders are the knobs).
 	"prism": {
-		rng("contrib_rate", "Contribution", 1, 20, 1, "8", "Mbps", "Ingest pacing into Prism. Bigger MoQ objects HOL-block more bytes per QUIC-downlink loss, so the picture collapses harder. MoQ delivery has no transport ARQ — the impairment faders are its real knobs."),
+		rng("contrib_rate", "Contribution", 0, 20, 1, "0", "Mbps", "Ingest pacing into Prism. 0 = realtime (the clip's native ~5.3 Mbps). Raise to force a higher bitrate — bigger MoQ objects HOL-block more bytes per QUIC-downlink loss, so the picture collapses harder. MoQ delivery has no transport ARQ; the impairment faders are its real knobs."),
 	},
 }
 

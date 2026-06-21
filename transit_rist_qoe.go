@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"time"
 
 	ireport "github.com/zsiec/impair/report"
@@ -194,4 +195,84 @@ func ristPushLoop(ctx context.Context, w io.Writer, tsPath string, bytesPerSec f
 		}
 		f.Close()
 	}
+}
+
+// clipRateCache memoizes the measured native byte rate per clip path.
+var clipRateCache sync.Map // tsPath -> float64 bytes/sec
+
+// clipRate returns the clip's native byte rate (file size ÷ media duration),
+// measured once from its PES PTS span and cached. The contribution legs pace at
+// this so the player runs at the clip's real frame rate instead of however fast a
+// guessed byte rate delivers it. Falls back to the nominal rate if the clip
+// carries no usable timestamps.
+func clipRate(tsPath string) float64 {
+	if v, ok := clipRateCache.Load(tsPath); ok {
+		return v.(float64)
+	}
+	r := measureClipRate(tsPath)
+	clipRateCache.Store(tsPath, r)
+	return r
+}
+
+// measureClipRate derives the clip's realtime byte rate from its PES presentation
+// timestamps. This harness clip carries PTS but NO PCR, so we span min→max PTS on
+// the first PID that carries timestamps (min/max is robust to B-frame reorder) to
+// get the media duration, then divide the file size by it.
+func measureClipRate(tsPath string) float64 {
+	const pkt = 188
+	f, err := os.Open(tsPath)
+	if err != nil {
+		return moqRateBytesPerSec
+	}
+	defer f.Close()
+	buf := make([]byte, pkt)
+	var minPTS, maxPTS int64 = -1, -1
+	ptsPID := -1
+	for {
+		if _, e := io.ReadFull(f, buf); e != nil {
+			break
+		}
+		if buf[0] != 0x47 || buf[1]&0x40 == 0 { // need a payload-unit-start (PES header)
+			continue
+		}
+		pid := int(buf[1]&0x1f)<<8 | int(buf[2])
+		if ptsPID >= 0 && pid != ptsPID {
+			continue
+		}
+		afc := (buf[3] >> 4) & 0x03
+		if afc&0x01 == 0 { // no payload
+			continue
+		}
+		off := 4
+		if afc&0x02 != 0 { // skip the adaptation field
+			off = 5 + int(buf[4])
+		}
+		if off+14 > pkt {
+			continue
+		}
+		if buf[off] != 0x00 || buf[off+1] != 0x00 || buf[off+2] != 0x01 { // PES start code
+			continue
+		}
+		if buf[off+7]&0x80 == 0 { // PTS_DTS_flags: no PTS present
+			continue
+		}
+		b := buf[off+9 : off+14]
+		pts := int64(b[0]&0x0e)<<29 | int64(b[1])<<22 | int64(b[2]&0xfe)<<14 | int64(b[3])<<7 | int64(b[4])>>1
+		ptsPID = pid
+		if minPTS < 0 || pts < minPTS {
+			minPTS = pts
+		}
+		if pts > maxPTS {
+			maxPTS = pts
+		}
+	}
+	if minPTS < 0 || maxPTS <= minPTS {
+		return moqRateBytesPerSec // no usable timestamps: fall back to the nominal rate
+	}
+	fi, err := os.Stat(tsPath)
+	if err != nil {
+		return moqRateBytesPerSec
+	}
+	dur := float64(maxPTS-minPTS) / 90000 // PTS is a 90 kHz clock
+	return float64(fi.Size()) / dur
 }
