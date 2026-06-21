@@ -33,7 +33,7 @@ import (
 // Must be viewed in a real browser (WebTransport is a secure-context API — use
 // the printed http://127.0.0.1 URL).
 func runPlayer(addr string) error {
-	sess, err := preparePlayerSession("srt")
+	sess, err := preparePlayerSession("gosrt")
 	if err != nil {
 		return err
 	}
@@ -48,11 +48,11 @@ func runPlayer(addr string) error {
 }
 
 // preparePlayerSession resolves Prism, builds it, and starts the live pipeline
-// with the given contribution protocol ("srt"|"rist"). Shared by -player and the
-// console's LIVE mode. An empty proto defaults to SRT.
-func preparePlayerSession(proto string) (*playerSession, error) {
-	if !validContribProto(proto) {
-		proto = "srt"
+// with the given implementation (gosrt|srtgo|ristgo|prism). Shared by -player and
+// the console's LIVE mode. An unknown impl defaults to gosrt.
+func preparePlayerSession(impl string) (*playerSession, error) {
+	if !validImpl(impl) {
+		impl = "gosrt"
 	}
 	prismDir := prismRoot()
 	ts := filepath.Join(prismDir, "test", "harness", "BigBuckBunny_256x144-24fps.ts")
@@ -67,7 +67,7 @@ func preparePlayerSession(proto string) (*playerSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	return startPlayer(prismBin, ts, webDir, proto)
+	return startPlayer(prismBin, ts, webDir, impl)
 }
 
 // playerMux wires the player session's routes: the cert-hash (clean downlink
@@ -86,7 +86,7 @@ func playerMux(sess *playerSession) *http.ServeMux {
 
 type playerSession struct {
 	relay         contribRelay // the live-tunable impaired relay (faders)
-	proto         string       // transport under test: "srt" | "rist" | "moq"
+	impl          string       // implementation under test: gosrt | srtgo | ristgo | prism
 	deliveryAddr  string       // addr the browser dials (cert-hash): clean WT, or the downlink relay for MoQ
 	wtPort        int          // Prism's real WebTransport port
 	prismAPI      *url.URL     // Prism's HTTPS API base
@@ -102,8 +102,9 @@ type playerSession struct {
 }
 
 // startPlayer boots Prism (clean MoQ downlink + stdin ingest) and the impaired
-// contribution leg for proto, piping the recovered TS into Prism's stdin.
-func startPlayer(prismBin, ts, webDir, proto string) (*playerSession, error) {
+// leg for impl, piping the recovered TS into Prism's stdin.
+func startPlayer(prismBin, ts, webDir, impl string) (*playerSession, error) {
+	proto := implProto(impl)
 	wtPort, err := freeUDPPort()
 	if err != nil {
 		return nil, err
@@ -159,17 +160,17 @@ func startPlayer(prismBin, ts, webDir, proto string) (*playerSession, error) {
 	if proto == "moq" {
 		relay, deliveryAddr, contribClose, err = startMoQDelivery(ctx, cleanEng, wtPort, ts, stdin)
 	} else {
-		relay, contribClose, err = startContribution(ctx, proto, ts, stdin)
+		relay, contribClose, err = startContribution(ctx, impl, ts, stdin)
 	}
 	if err != nil {
 		cancel()
 		killProc(prism)
-		return nil, fmt.Errorf("%s leg: %w", proto, err)
+		return nil, fmt.Errorf("%s leg: %w", impl, err)
 	}
 
 	apiURL, _ := url.Parse(fmt.Sprintf("https://127.0.0.1:%d", apiPort))
 	return &playerSession{
-		relay: relay, proto: proto, deliveryAddr: deliveryAddr, wtPort: wtPort,
+		relay: relay, impl: impl, deliveryAddr: deliveryAddr, wtPort: wtPort,
 		prismAPI: apiURL, webDir: webDir,
 		prism: prism, prismStdin: stdin, contribCancel: cancel, contribClose: contribClose,
 	}, nil
@@ -230,7 +231,7 @@ func (s *playerSession) serveWeb(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "index", http.StatusInternalServerError)
 			return
 		}
-		overlay := strings.Replace(playerOverlay, "__LEG__", contribLeg(s.proto), 1)
+		overlay := strings.Replace(playerOverlay, "__LEG__", contribLeg(implProto(s.impl)), 1)
 		html := strings.Replace(string(b), "</body>", overlay+"</body>", 1)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = io.WriteString(w, html)
@@ -246,7 +247,7 @@ func (s *playerSession) scenarioLocked() iscn.Scenario {
 	for i, t := range s.toxics {
 		stages[i] = t.stage()
 	}
-	if s.proto == "moq" {
+	if implProto(s.impl) == "moq" {
 		// Impair S2C — the MoQ downlink media (Prism -> browser); the QUIC ACK
 		// uplink stays clean, so the collapse is QUIC's HOL-blocking, not starvation.
 		return iscn.Scenario{Name: "player-snapshot", Seed: 0xC0FFEE, S2C: stages}

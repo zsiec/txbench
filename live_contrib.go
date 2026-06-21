@@ -22,41 +22,60 @@ import (
 // SRT uses gosrt (the generic single-flow relay); RIST uses ristgo (the even/odd
 // relay). Both impair C2S (the forward media) so the ARQ return path stays clean.
 
-// contribProtos are the selectable LIVE transports. SRT/RIST stress the
-// CONTRIBUTION first mile (ARQ defends it); MoQ stresses the DELIVERY downlink
-// (no recovery in the live window). Each isolates one transport on its leg.
-var contribProtos = []struct{ key, label, impl, leg string }{
-	{"srt", "SRT", "gosrt", "contribution"},
-	{"rist", "RIST", "ristgo", "contribution"},
-	{"moq", "MoQ", "prism", "delivery"},
+// liveImpls are the selectable LIVE implementations. The PROTOCOL sets the
+// impaired leg/topology (SRT/RIST stress the contribution first mile, MoQ the
+// delivery downlink); the IMPLEMENTATION provides the transport that runs it. So
+// you can watch, e.g., gosrt vs srtgo defend the identical SRT contribution —
+// the watchable version of the GRID's per-implementation grading.
+var liveImpls = []struct{ key, label, proto string }{
+	{"gosrt", "gosrt", "srt"},
+	{"srtgo", "srtgo", "srt"},
+	{"ristgo", "ristgo", "rist"},
+	{"prism", "Prism", "moq"},
 }
 
-func contribLabel(key string) string {
-	for _, p := range contribProtos {
-		if p.key == key {
-			return p.label
+func implProto(key string) string {
+	for _, m := range liveImpls {
+		if m.key == key {
+			return m.proto
 		}
 	}
-	return "SRT"
+	return "srt"
 }
 
-// contribLeg returns the impaired leg ("contribution"|"delivery") for proto.
-func contribLeg(key string) string {
-	for _, p := range contribProtos {
-		if p.key == key {
-			return p.leg
-		}
-	}
-	return "contribution"
-}
-
-func validContribProto(key string) bool {
-	for _, p := range contribProtos {
-		if p.key == key {
+func validImpl(key string) bool {
+	for _, m := range liveImpls {
+		if m.key == key {
 			return true
 		}
 	}
 	return false
+}
+
+// contribLabel is the protocol family label (the HUD's protocol).
+func contribLabel(proto string) string {
+	switch proto {
+	case "rist":
+		return "RIST"
+	case "moq":
+		return "MoQ"
+	default:
+		return "SRT"
+	}
+}
+
+// contribLeg is the impaired leg ("contribution"|"delivery") for proto.
+func contribLeg(proto string) string {
+	if proto == "moq" {
+		return "delivery"
+	}
+	return "contribution"
+}
+
+// srtTransport is the in-process SRT sender/receiver pair (gosrt or srtgo).
+type srtTransport interface {
+	listen(addr string, s scenario) (benchListener, error)
+	dial(addr string, s scenario) (benchConn, error)
 }
 
 // contribRelay is the live-tunable impair relay the faders drive — either the
@@ -85,18 +104,22 @@ func (s ristContribRelay) relayStats() (uint64, uint64) {
 }
 func (s ristContribRelay) closeRelay() { s.r.Close() }
 
-// startContribution runs sender -> impaired relay -> receiver for proto, pushes
+// startContribution runs the impl's sender -> impaired relay -> receiver, pushes
 // the looped ts, and copies the recovered TS to dst (Prism's stdin). It returns
 // the live-tunable relay (for the faders) and a teardown func.
-func startContribution(ctx context.Context, proto, ts string, dst io.Writer) (contribRelay, func(), error) {
+func startContribution(ctx context.Context, impl, ts string, dst io.Writer) (contribRelay, func(), error) {
 	clean, err := iscn.Build(iscn.Scenario{Seed: 0xC0FFEE})
 	if err != nil {
 		return nil, nil, err
 	}
-	if proto == "rist" {
+	switch impl {
+	case "ristgo":
 		return startRistContribution(ctx, clean, ts, dst)
+	case "srtgo":
+		return startSrtContribution(ctx, clean, ts, dst, srtgoTransport{})
+	default: // gosrt
+		return startSrtContribution(ctx, clean, ts, dst, gosrtTransport{})
 	}
-	return startSrtContribution(ctx, clean, ts, dst)
 }
 
 // startMoQDelivery: the inverse topology — a CLEAN contribution (ts streamed
@@ -115,11 +138,11 @@ func startMoQDelivery(ctx context.Context, eng *iengine.Engine, wtPort int, ts s
 	return srtContribRelay{rl}, portOnly(rl.Addr()), closer, nil
 }
 
-// startSrtContribution: gosrt sender -> impaired single-flow relay -> gosrt
-// receiver -> dst. gosrt's ARQ recovers the impaired uplink within its latency.
-func startSrtContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+// startSrtContribution: tr's sender -> impaired single-flow relay -> tr's
+// receiver -> dst. The SRT impl's ARQ recovers the impaired uplink within budget.
+func startSrtContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer, tr srtTransport) (contribRelay, func(), error) {
 	sc := scenario{mode: "live", latency: 120 * time.Millisecond, payload: 1316, enc: "none"}
-	ln, err := gosrtTransport{}.listen("127.0.0.1:0", sc) // receiver
+	ln, err := tr.listen("127.0.0.1:0", sc) // receiver
 	if err != nil {
 		return nil, nil, fmt.Errorf("srt receiver: %w", err)
 	}
@@ -136,7 +159,7 @@ func startSrtContribution(ctx context.Context, eng *iengine.Engine, ts string, d
 		defer recv.Close()
 		_, _ = io.Copy(dst, recv)
 	}()
-	sender, err := gosrtTransport{}.dial(rl.Addr(), sc) // sender -> relay
+	sender, err := tr.dial(rl.Addr(), sc) // sender -> relay
 	if err != nil {
 		rl.Close()
 		ln.Close()

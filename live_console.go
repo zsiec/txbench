@@ -6,61 +6,61 @@ import (
 )
 
 // handleLiveStart lazily boots the embedded player — Prism's clean MoQ downlink +
-// an IMPAIRED CONTRIBUTION leg in the selected protocol, with the toxic-fader
-// control plane — on its own port, and returns its URL for the LIVE mode to
-// iframe. ?proto=srt|rist selects the contribution protocol; switching it re-arms
-// (tears the session down and reboots with the new protocol). Idempotent and
-// pollable: {starting} while booting, {url,proto} once up, {error} on failure.
+// an IMPAIRED leg run by the selected implementation, with the toxic-fader control
+// plane — on its own port, and returns its URL for the LIVE mode to iframe.
+// ?impl=gosrt|srtgo|ristgo|prism selects the implementation; switching it re-arms
+// (tears the session down and reboots). Idempotent and pollable: {starting} while
+// booting, {url,impl} once up, {error} on failure.
 func (c *cockpit) handleLiveStart(w http.ResponseWriter, r *http.Request) {
-	proto := r.URL.Query().Get("proto")
-	if !validContribProto(proto) {
-		proto = "srt"
+	impl := r.URL.Query().Get("impl")
+	if !validImpl(impl) {
+		impl = "gosrt"
 	}
 	c.liveMu.Lock()
 	switch {
-	case c.liveURL != "" && c.liveProto == proto:
+	case c.liveURL != "" && c.liveImpl == impl:
 		url := c.liveURL
 		c.liveMu.Unlock()
-		respondJSON(w, map[string]any{"url": url, "proto": proto})
+		respondJSON(w, map[string]any{"url": url, "impl": impl})
 		return
-	case (c.liveURL != "" || c.liveErr != "") && c.liveProto != proto:
-		// re-arm onto a different contribution protocol: tear down + reboot.
+	case (c.liveURL != "" || c.liveErr != "") && c.liveImpl != impl:
+		// re-arm onto a different implementation: tear down + reboot.
 		old := c.liveSess
-		c.liveSess, c.liveURL, c.liveErr, c.liveStarting, c.liveProto = nil, "", "", true, proto
+		c.liveSess, c.liveURL, c.liveErr, c.liveStarting, c.liveImpl = nil, "", "", true, impl
 		c.liveMu.Unlock()
 		go func() {
 			if old != nil {
 				old.shutdown()
 			}
-			c.bootLive(proto)
+			c.bootLive(impl)
 		}()
-		respondJSON(w, map[string]any{"starting": true, "proto": proto})
+		respondJSON(w, map[string]any{"starting": true, "impl": impl})
 		return
 	case c.liveErr != "":
 		e := c.liveErr
 		c.liveMu.Unlock()
-		respondJSON(w, map[string]any{"error": e, "proto": proto})
+		respondJSON(w, map[string]any{"error": e, "impl": impl})
 		return
 	case c.liveStarting:
 		c.liveMu.Unlock()
-		respondJSON(w, map[string]any{"starting": true, "proto": c.liveProto})
+		respondJSON(w, map[string]any{"starting": true, "impl": c.liveImpl})
 		return
 	}
-	c.liveStarting, c.liveProto = true, proto
+	c.liveStarting, c.liveImpl = true, impl
 	c.liveMu.Unlock()
-	go c.bootLive(proto)
-	respondJSON(w, map[string]any{"starting": true, "proto": proto})
+	go c.bootLive(impl)
+	respondJSON(w, map[string]any{"starting": true, "impl": impl})
 }
 
-// bootLive prepares the player pipeline for proto and serves it on an ephemeral port.
-func (c *cockpit) bootLive(proto string) {
+// bootLive prepares the player pipeline for impl and serves it on an ephemeral port.
+func (c *cockpit) bootLive(impl string) {
 	fail := func(msg string) {
 		c.liveMu.Lock()
 		c.liveErr = msg
 		c.liveStarting = false
 		c.liveMu.Unlock()
 	}
-	sess, err := preparePlayerSession(proto)
+	sess, err := preparePlayerSession(impl)
 	if err != nil {
 		fail(err.Error())
 		return
@@ -79,7 +79,7 @@ func (c *cockpit) bootLive(proto string) {
 	c.liveMu.Unlock()
 }
 
-// shutdownLive tears down the embedded player session (Prism + contribution leg).
+// shutdownLive tears down the embedded player session (Prism + impaired leg).
 func (c *cockpit) shutdownLive() {
 	c.liveMu.Lock()
 	sess := c.liveSess

@@ -114,11 +114,13 @@ const shellCSS = `
   .livewrap{display:flex;flex-direction:column;height:100%;}
   .livebar{display:flex;align-items:center;gap:1rem;padding:.7rem 1.2rem;border-bottom:1px solid var(--line2);background:var(--panel2);flex:0 0 auto;}
   .livebar .livetitle{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);white-space:nowrap;font-weight:600;}
-  .livebar .liveproto{display:inline-flex;align-items:center;gap:.5rem;}
+  .livebar .liveproto{display:inline-flex;align-items:center;gap:.7rem;}
   .livebar .liveproto .lplabel{font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);}
-  .livebar .lpbtn{font:inherit;font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;padding:.26rem .6rem;border:1px solid var(--line2);
+  .livebar .lpgrp{display:inline-flex;align-items:center;}
+  .livebar .lpfam{font-size:.46rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-right:.35rem;}
+  .livebar .lpbtn{font:inherit;font-size:.55rem;letter-spacing:.06em;padding:.26rem .55rem;border:1px solid var(--line2);
                   background:var(--panel);color:var(--muted);cursor:pointer;border-radius:0;margin-left:-1px;}
-  .livebar .lpbtn:first-of-type{margin-left:0;}
+  .livebar .lpgrp .lpbtn:first-of-type{margin-left:0;}
   .livebar .lpbtn:hover{color:var(--ink2);border-color:var(--ink2);z-index:1;position:relative;}
   .livebar .lpbtn.on{color:#fff;background:var(--accent);border-color:var(--accent);z-index:2;position:relative;}
   .livebar .livehint{font-size:.62rem;color:var(--muted);letter-spacing:.02em;}
@@ -162,9 +164,11 @@ const shellModes = `
   <section class="benchmode" data-mode="cell" id="m-cell"></section>
   <section class="benchmode" data-mode="live" id="m-live"><div class="livewrap">
     <div class="livebar"><span class="livetitle">▶ Live · tune the signal</span>
-      <span class="liveproto" id="liveproto"><span class="lplabel">impair</span>
-        <button class="lpbtn on" data-proto="srt">SRT</button><button class="lpbtn" data-proto="rist">RIST</button><button class="lpbtn" data-proto="moq">MoQ</button></span>
-      <span class="livehint" id="livehint">faders impair the SRT contribution (first mile) — gosrt's ARQ recovers until you exceed its budget; the MoQ downlink stays clean</span></div>
+      <span class="liveproto" id="liveproto"><span class="lplabel">impl</span>
+        <span class="lpgrp"><span class="lpfam">SRT</span><button class="lpbtn on" data-impl="gosrt">gosrt</button><button class="lpbtn" data-impl="srtgo">srtgo</button></span>
+        <span class="lpgrp"><span class="lpfam">RIST</span><button class="lpbtn" data-impl="ristgo">ristgo</button></span>
+        <span class="lpgrp"><span class="lpfam">MoQ</span><button class="lpbtn" data-impl="prism">Prism</button></span></span>
+      <span class="livehint" id="livehint">impair the SRT contribution (first mile) via gosrt — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean</span></div>
     <div class="livestage" id="livestage">
       <div class="liveboot" id="liveboot"><span class="ic">▶</span><h2>Live session idle</h2>
         <p>Boot Prism's real WebCodecs player with its decoded picture flowing through a swappable impair relay. Then drag loss / burst / delay and watch the actual rendered frames freeze, tear, and fall behind the audio — live.</p>
@@ -257,32 +261,33 @@ const shellJS = `
   // ── LIVE: boot the embedded player (clean MoQ downlink) + the impaired
   // contribution leg in the selected protocol; switching protocol re-arms the
   // pipeline. Pollable while warming up; a newer selection supersedes the poll.
-  var liveUp=false, liveProto="srt";
+  var liveUp=false, liveImpl="gosrt";
   var liveHints={
-    srt:"faders impair the SRT contribution (first mile) — gosrt's ARQ recovers until you exceed its budget; the MoQ downlink stays clean",
-    rist:"faders impair the RIST contribution (first mile) — ristgo's ARQ recovers until you exceed its budget; the MoQ downlink stays clean",
-    moq:"faders impair the MoQ delivery (downlink) — QUIC's reliable streams HOL-block under burst, the picture collapses & desyncs; the contribution is clean"
+    gosrt:"impair the SRT contribution (first mile) via gosrt — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
+    srtgo:"impair the SRT contribution (first mile) via srtgo (libsrt binding) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
+    ristgo:"impair the RIST contribution (first mile) via ristgo — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
+    prism:"impair the MoQ delivery (downlink) via Prism — QUIC's reliable streams HOL-block under burst, the picture collapses & desyncs; the contribution is clean"
   };
-  function liveStart(proto){
-    if(proto) liveProto=proto;
-    var myProto=liveProto, boot=document.getElementById("liveboot"), frame=document.getElementById("liveframe");
-    document.querySelectorAll(".lpbtn").forEach(function(b){ b.classList.toggle("on", b.dataset.proto===liveProto); });
-    var hint=document.getElementById("livehint"); if(hint) hint.textContent=liveHints[liveProto]||liveHints.srt;
+  function liveStart(impl){
+    if(impl) liveImpl=impl;
+    var my=liveImpl, boot=document.getElementById("liveboot"), frame=document.getElementById("liveframe");
+    document.querySelectorAll(".lpbtn").forEach(function(b){ b.classList.toggle("on", b.dataset.impl===liveImpl); });
+    var hint=document.getElementById("livehint"); if(hint) hint.textContent=liveHints[liveImpl]||liveHints.gosrt;
     liveUp=false;
     if(frame) frame.hidden=true;
-    if(boot){ boot.style.display=""; boot.innerHTML='<span class="ic spin">◐</span><h2>Arming the '+myProto.toUpperCase()+' contribution…</h2>'+
-      '<p>Booting Prism (clean MoQ downlink) and the impaired '+myProto.toUpperCase()+' first mile — a few seconds.</p>'; }
+    if(boot){ boot.style.display=""; boot.innerHTML='<span class="ic spin">◐</span><h2>Arming '+my+'…</h2>'+
+      '<p>Booting Prism (clean MoQ downlink) and the impaired leg run by '+my+' — a few seconds.</p>'; }
     (function poll(){
-      if(myProto!==liveProto) return; // superseded by a newer protocol selection
-      fetch("/api/live/start?proto="+myProto,{method:"POST"}).then(function(r){return r.json();}).then(function(s){
-        if(myProto!==liveProto) return;
-        if(s.url && s.proto===myProto){ liveUp=true; frame.src=s.url; frame.hidden=false; if(boot) boot.style.display="none"; }
+      if(my!==liveImpl) return; // superseded by a newer selection
+      fetch("/api/live/start?impl="+my,{method:"POST"}).then(function(r){return r.json();}).then(function(s){
+        if(my!==liveImpl) return;
+        if(s.url && s.impl===my){ liveUp=true; frame.src=s.url; frame.hidden=false; if(boot) boot.style.display="none"; }
         else if(s.error){ if(boot) boot.innerHTML='<span class="ic err">⚠</span><h2 class="err">Live session unavailable</h2><p>'+s.error+'</p>'; }
         else setTimeout(poll,1000);
       }).catch(function(){ setTimeout(poll,1500); });
     })();
   }
-  document.querySelectorAll(".lpbtn").forEach(function(b){ b.addEventListener("click", function(){ if(b.dataset.proto!==liveProto) liveStart(b.dataset.proto); }); });
-  var livego=document.getElementById("livego"); if(livego) livego.addEventListener("click", function(){ liveStart(liveProto); });
+  document.querySelectorAll(".lpbtn").forEach(function(b){ b.addEventListener("click", function(){ if(b.dataset.impl!==liveImpl) liveStart(b.dataset.impl); }); });
+  var livego=document.getElementById("livego"); if(livego) livego.addEventListener("click", function(){ liveStart(liveImpl); });
 })();
 `
