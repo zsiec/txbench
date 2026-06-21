@@ -1,4 +1,4 @@
-module txbench
+module github.com/zsiec/txbench
 
 go 1.25.0
 
@@ -16,10 +16,13 @@ require (
 	golang.org/x/sys v0.46.0 // indirect
 )
 
-replace github.com/datarhei/gosrt => /Users/zsiec/dev/gosrt
+// Local development uses the sibling repos checked out next to this one. For a
+// reproducible build, replace these with published, tagged versions (see README,
+// "Building from source").
+replace github.com/datarhei/gosrt => ../gosrt
 
-replace github.com/zsiec/srtgo => /Users/zsiec/dev/srtgo
+replace github.com/zsiec/srtgo => ../srtgo
 
-replace github.com/zsiec/impair => /Users/zsiec/dev/impair
+replace github.com/zsiec/impair => ../impair
 
-replace github.com/zsiec/ristgo => /Users/zsiec/dev/ristgo
+replace github.com/zsiec/ristgo => ../ristgo

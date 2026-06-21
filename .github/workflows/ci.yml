@@ -1,0 +1,48 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      # txbench builds against its sibling modules via relative replace
+      # directives, so check them out next to this repo (see README,
+      # "Building from source").
+      - uses: actions/checkout@v4
+        with:
+          path: txbench
+      - uses: actions/checkout@v4
+        with:
+          repository: zsiec/impair
+          path: impair
+      - uses: actions/checkout@v4
+        with:
+          repository: zsiec/ristgo
+          path: ristgo
+      - uses: actions/checkout@v4
+        with:
+          repository: zsiec/srtgo
+          path: srtgo
+      - uses: actions/checkout@v4
+        with:
+          repository: datarhei/gosrt
+          path: gosrt
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+      - name: gofmt
+        working-directory: txbench
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: build
+        working-directory: txbench
+        run: go build ./...
+      - name: vet
+        working-directory: txbench
+        run: go vet ./...
+      - name: test (race)
+        working-directory: txbench
+        run: go test -race -count=1 -timeout 300s ./...
