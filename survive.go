@@ -16,7 +16,7 @@ import (
 // survives. Loom also delivers at a fraction of the latency in both regimes, since
 // it releases a generation the instant it decodes rather than holding the buffer.
 func runSurvive(reps int) {
-	transports := []transport{gosrtTransport{}, srtgoTransport{}, ristgoTransport{}, loomTransport{}}
+	transports := []transport{gosrtTransport{}, srtgoTransport{}, ristgoTransport{}, loomTransport{}, loomTransport{sliding: true}}
 	type cond struct {
 		delay time.Duration // one-way
 		loss  float64

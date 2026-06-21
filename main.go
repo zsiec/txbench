@@ -345,6 +345,7 @@ func main() {
 	moqOut := flag.String("moq", "", "run the Impair/Transit-WPT MoQ glass-to-glass matrix (Prism over raw QUIC through the relay); write artifacts to this dir")
 	moqrsOut := flag.String("moqrs", "", "run the Impair/Transit-WPT MoQ matrix for moq-rs/moq-lite (kixelated/moq behind the relay); write artifacts to this dir")
 	survive := flag.Bool("survive", false, "run the heavy-loss survivability comparison (Loom coding vs SRT/RIST ARQ across escalating loss)")
+	lowlat := flag.Bool("lowlat", false, "run the tight-latency-budget comparison (Loom generation vs sliding profile vs ARQ)")
 	flag.Parse()
 
 	if *survive {
@@ -353,6 +354,15 @@ func main() {
 			reps = 3
 		}
 		runSurvive(reps)
+		return
+	}
+
+	if *lowlat {
+		reps := *reps
+		if reps < 1 {
+			reps = 3
+		}
+		runLowLatency(reps)
 		return
 	}
 

@@ -13,11 +13,20 @@ var (
 	loomRedundancy    = 0.15
 	loomGenSize       = 32
 	loomTargetFailure = 1e-3 // per-generation decode-failure target (the QoS knob)
+	loomCodingWindow  = 64 // sliding-profile MAX band (the sender adapts the effective span below it to the deadline budget)
 )
 
-type loomTransport struct{}
+// loomTransport benches Loom in one of two profiles: the default generation coder
+// or, when sliding is set, the band-form sliding-window coder (continuous fungible
+// repair, delivery on decode, lower tail latency).
+type loomTransport struct{ sliding bool }
 
-func (loomTransport) name() string { return "loom" }
+func (t loomTransport) name() string {
+	if t.sliding {
+		return "loom-sld"
+	}
+	return "loom"
+}
 
 func (loomTransport) supports(s scenario) (bool, string) {
 	switch {
@@ -31,12 +40,16 @@ func (loomTransport) supports(s scenario) (bool, string) {
 	return true, ""
 }
 
-func loomConfig(s scenario) loom.Config {
+func (t loomTransport) config(s scenario) loom.Config {
 	c := loom.DefaultConfig()
 	c.SymbolSize = s.payload
 	c.GenSize = loomGenSize
 	c.Redundancy = loomRedundancy
 	c.TargetFailure = loomTargetFailure
+	if t.sliding {
+		c.Sliding = true
+		c.CodingWindow = loomCodingWindow
+	}
 	if s.latency > 0 {
 		c.BufferMicros = s.latency.Microseconds()
 	}
@@ -100,16 +113,16 @@ func (l loomListener) accept() (benchConn, error) { return loomConn{rx: l.rx, sz
 func (l loomListener) addr() string               { return l.rx.LocalAddr() }
 func (l loomListener) Close() error               { return l.rx.Close() }
 
-func (loomTransport) listen(addr string, s scenario) (benchListener, error) {
-	rx, err := loom.NewReceiver(addr, loomConfig(s))
+func (t loomTransport) listen(addr string, s scenario) (benchListener, error) {
+	rx, err := loom.NewReceiver(addr, t.config(s))
 	if err != nil {
 		return nil, err
 	}
 	return loomListener{rx: rx, sz: s.payload}, nil
 }
 
-func (loomTransport) dial(addr string, s scenario) (benchConn, error) {
-	tx, err := loom.NewSender(addr, loomConfig(s))
+func (t loomTransport) dial(addr string, s scenario) (benchConn, error) {
+	tx, err := loom.NewSender(addr, t.config(s))
 	if err != nil {
 		return nil, err
 	}
