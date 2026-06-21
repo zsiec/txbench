@@ -60,6 +60,11 @@ type result struct {
 	mallocsPerGB       float64
 	gc                 uint32
 	ns                 netStats // merged sender/receiver library stats
+
+	// Realized loss the relay actually produced (0 when no relay ran). Reported by
+	// the Gilbert-Elliott sweep so the table is self-documenting.
+	relayLossFrac  float64
+	relayMeanBurst float64
 }
 
 // ---------- receiver state ----------
@@ -288,6 +293,10 @@ func runOne(t transport, sc scenario) result {
 	r.allocMBPerGB = (float64(r.res.allocByte) / 1e6) / (float64(r.recvBytes)/1e9 + 1e-12)
 	r.mallocsPerGB = perGB(r.res.mallocs, r.recvBytes)
 	r.gc = r.res.gcCycles
+	// Realized relay loss (bursty or i.i.d.), so the GE sweep can self-document.
+	if rl != nil {
+		r.relayLossFrac, r.relayMeanBurst = rl.lossStats()
+	}
 	// Merge stats: take sender's tx counters + receiver's rx/loss/FEC counters.
 	r.ns = netStats{
 		bytesSent:    sStats.bytesSent,
@@ -345,6 +354,7 @@ func main() {
 	moqOut := flag.String("moq", "", "run the Impair/Transit-WPT MoQ glass-to-glass matrix (Prism over raw QUIC through the relay); write artifacts to this dir")
 	moqrsOut := flag.String("moqrs", "", "run the Impair/Transit-WPT MoQ matrix for moq-rs/moq-lite (kixelated/moq behind the relay); write artifacts to this dir")
 	survive := flag.Bool("survive", false, "run the heavy-loss survivability comparison (Loom coding vs SRT/RIST ARQ across escalating loss)")
+	ge := flag.Bool("ge", false, "run the bursty-loss survivability sweep (Gilbert-Elliott: fixed mean loss, lengthening bursts)")
 	lowlat := flag.Bool("lowlat", false, "run the tight-latency-budget comparison (Loom generation vs sliding profile vs ARQ)")
 	flag.Parse()
 
@@ -354,6 +364,15 @@ func main() {
 			reps = 3
 		}
 		runSurvive(reps)
+		return
+	}
+
+	if *ge {
+		reps := *reps
+		if reps < 1 {
+			reps = 3
+		}
+		runGilbertElliott(reps)
 		return
 	}
 

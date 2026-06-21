@@ -9,14 +9,36 @@ import (
 
 // impairment describes a symmetric network condition applied to every forwarded
 // datagram in both directions.
+//
+// Loss is one of two models. The default is i.i.d. Bernoulli at lossPct
+// (independent per packet). When the Gilbert-Elliott parameters are set (geR > 0)
+// the relay instead drives a 2-state GOOD/BAD channel: loss is drawn at the
+// current state's probability, then the state transitions by geP (good→bad) and
+// geR (bad→good). This produces bursty, correlated loss — the same mean loss but
+// concentrated in runs, which an i.i.d.-sized FEC controller silently
+// under-protects. Both models draw from the relay's single seeded RNG, so a run is
+// reproducible by seed regardless of model.
 type impairment struct {
 	lossPct float64       // independent per-packet drop probability [0,1]
 	delay   time.Duration // base one-way delay added on each hop
 	jitter  time.Duration // uniform extra delay in [0, jitter)
+
+	// Gilbert-Elliott bursty loss (active when geR > 0). Mean burst length is
+	// 1/geR packets; steady-state bad fraction is geP/(geP+geR).
+	geGoodLoss float64 // per-packet loss probability in the GOOD state (usually ~0)
+	geBadLoss  float64 // per-packet loss probability in the BAD state (usually high)
+	geP        float64 // GOOD→BAD transition probability per forwarded packet
+	geR        float64 // BAD→GOOD transition probability per forwarded packet
 }
 
 func (im impairment) none() bool {
-	return im.lossPct == 0 && im.delay == 0 && im.jitter == 0
+	return im.lossPct == 0 && !im.geActive() && im.delay == 0 && im.jitter == 0
+}
+
+// geActive reports whether the Gilbert-Elliott model should drive loss instead of
+// the i.i.d. lossPct. A non-zero bad→good rate is the activation switch.
+func (im impairment) geActive() bool {
+	return im.geR > 0
 }
 
 // relay is an in-process symmetric UDP proxy. The receiver listens on its own
@@ -37,9 +59,21 @@ type relay struct {
 	closed chan struct{}
 	wg     sync.WaitGroup
 
+	// Gilbert-Elliott channel state, guarded by rngMu (the same lock that serializes
+	// the RNG, since the state transition and the loss draw must move together).
+	geBad bool // true when the channel is in the BAD state
+
 	// counters
 	fwd     uint64
 	dropped uint64
+
+	// Realized loss stats, used by the GE sweep to self-document the loss the relay
+	// actually produced. seen counts loss decisions taken; lost counts drops; bursts
+	// counts maximal runs of consecutive drops (so meanBurst = lost/bursts).
+	statSeen   uint64
+	statLost   uint64
+	statBursts uint64
+	statInRun  bool // whether the previous loss decision was a drop
 }
 
 // newRelay binds the relay socket on 127.0.0.1 and forwards to upstreamAddr.
@@ -109,11 +143,8 @@ func (r *relay) loop() {
 }
 
 func (r *relay) forward(pkt []byte, dst *net.UDPAddr) {
-	if r.im.lossPct > 0 {
-		r.rngMu.Lock()
-		drop := r.rng.Float64() < r.im.lossPct
-		r.rngMu.Unlock()
-		if drop {
+	if r.im.geActive() || r.im.lossPct > 0 {
+		if r.lossDrop() {
 			r.dropped++
 			return
 		}
@@ -139,6 +170,63 @@ func (r *relay) forward(pkt []byte, dst *net.UDPAddr) {
 			_, _ = r.pc.WriteToUDP(pkt, dst)
 		}
 	})
+}
+
+// lossDrop returns whether this forwarded packet is dropped, advancing the loss
+// model and recording realized stats. Under Gilbert-Elliott it draws at the
+// current state's probability, then transitions GOOD↔BAD; otherwise it draws the
+// i.i.d. lossPct. All randomness comes from the single seeded RNG under rngMu, so
+// the drop sequence is reproducible by seed.
+func (r *relay) lossDrop() bool {
+	r.rngMu.Lock()
+	var drop bool
+	if r.im.geActive() {
+		p := r.im.geGoodLoss
+		if r.geBad {
+			p = r.im.geBadLoss
+		}
+		drop = r.rng.Float64() < p
+		// Transition by the current state's escape probability. Draw the transition
+		// AFTER the loss draw so the per-packet RNG consumption order is fixed.
+		if r.geBad {
+			if r.rng.Float64() < r.im.geR {
+				r.geBad = false
+			}
+		} else {
+			if r.rng.Float64() < r.im.geP {
+				r.geBad = true
+			}
+		}
+	} else {
+		drop = r.rng.Float64() < r.im.lossPct
+	}
+	// Realized-loss accounting: count each decision, each drop, and each maximal run
+	// of consecutive drops (a new burst starts on a drop that follows a non-drop).
+	r.statSeen++
+	if drop {
+		r.statLost++
+		if !r.statInRun {
+			r.statBursts++
+		}
+	}
+	r.statInRun = drop
+	r.rngMu.Unlock()
+	return drop
+}
+
+// lossStats returns the realized marginal loss fraction and mean burst length
+// (consecutive dropped packets) the relay produced, so a sweep can report what the
+// channel actually delivered rather than the configured target.
+func (r *relay) lossStats() (lossFrac, meanBurst float64) {
+	r.rngMu.Lock()
+	defer r.rngMu.Unlock()
+	if r.statSeen > 0 {
+		lossFrac = float64(r.statLost) / float64(r.statSeen)
+	}
+	if r.statBursts > 0 {
+		meanBurst = float64(r.statLost) / float64(r.statBursts)
+	}
+	return lossFrac, meanBurst
 }
 
 func (r *relay) close() {
