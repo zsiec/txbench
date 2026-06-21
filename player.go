@@ -361,7 +361,11 @@ func (s *playerSession) handleStats(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	n := len(s.toxics)
 	s.mu.Unlock()
-	respondJSON(w, map[string]any{"toxics": n, "relayForwarded": fwd, "relayDropped": dropped})
+	out := map[string]any{"toxics": n, "relayForwarded": fwd, "relayDropped": dropped}
+	if snap, ok := s.relay.recovery(); ok { // in-process impls report ARQ/FEC/loss
+		out["arq"], out["fec"], out["lost"] = snap.arq, snap.fec, snap.lost
+	}
+	respondJSON(w, out)
 }
 
 func portOnly(addr string) string {
