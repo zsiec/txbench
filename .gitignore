@@ -3,3 +3,14 @@ txbench
 *.log
 results*.csv
 /tmp/
+
+# Internal planning notes — kept locally, not shipped
+/PLAN.md
+/docs/
+
+# AI assistant artifacts
+/.claude/
+/CLAUDE.md
+/AGENTS.md
+/GEMINI.md
+/.cursor/
