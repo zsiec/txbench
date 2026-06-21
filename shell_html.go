@@ -165,7 +165,7 @@ const shellModes = `
   <section class="benchmode" data-mode="live" id="m-live"><div class="livewrap">
     <div class="livebar"><span class="livetitle">▶ Live · tune the signal</span>
       <span class="liveproto" id="liveproto"><span class="lplabel">impl</span>
-        <span class="lpgrp"><span class="lpfam">SRT</span><button class="lpbtn on" data-impl="gosrt">gosrt</button><button class="lpbtn" data-impl="srtgo">srtgo</button></span>
+        <span class="lpgrp"><span class="lpfam">SRT</span><button class="lpbtn on" data-impl="gosrt">gosrt</button><button class="lpbtn" data-impl="srtgo">srtgo</button><button class="lpbtn" data-impl="libsrt">libsrt</button></span>
         <span class="lpgrp"><span class="lpfam">RIST</span><button class="lpbtn" data-impl="ristgo">ristgo</button></span>
         <span class="lpgrp"><span class="lpfam">MoQ</span><button class="lpbtn" data-impl="prism">Prism</button></span></span>
       <span class="livehint" id="livehint">impair the SRT contribution (first mile) via gosrt — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean</span></div>
@@ -265,6 +265,7 @@ const shellJS = `
   var liveHints={
     gosrt:"impair the SRT contribution (first mile) via gosrt — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     srtgo:"impair the SRT contribution (first mile) via srtgo (libsrt binding) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
+    libsrt:"impair the SRT contribution (first mile) via libsrt (reference C++, ffmpeg) — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     ristgo:"impair the RIST contribution (first mile) via ristgo — its ARQ recovers until you exceed the budget; the MoQ downlink stays clean",
     prism:"impair the MoQ delivery (downlink) via Prism — QUIC's reliable streams HOL-block under burst, the picture collapses & desyncs; the contribution is clean"
   };

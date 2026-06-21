@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os/exec"
 	"time"
 
 	iengine "github.com/zsiec/impair/engine"
@@ -30,6 +31,7 @@ import (
 var liveImpls = []struct{ key, label, proto string }{
 	{"gosrt", "gosrt", "srt"},
 	{"srtgo", "srtgo", "srt"},
+	{"libsrt", "libsrt", "srt"},
 	{"ristgo", "ristgo", "rist"},
 	{"prism", "Prism", "moq"},
 }
@@ -115,11 +117,58 @@ func startContribution(ctx context.Context, impl, ts string, dst io.Writer) (con
 	switch impl {
 	case "ristgo":
 		return startRistContribution(ctx, clean, ts, dst)
+	case "libsrt":
+		return startLibsrtContribution(ctx, clean, ts, dst)
 	case "srtgo":
 		return startSrtContribution(ctx, clean, ts, dst, srtgoTransport{})
 	default: // gosrt
 		return startSrtContribution(ctx, clean, ts, dst, gosrtTransport{})
 	}
+}
+
+// startLibsrtContribution drives the reference C++ libsrt (via ffmpeg's
+// libsrt-backed srt://) as a subprocess pair: a listener whose recovered TS is
+// piped to dst (Prism's stdin), an impaired relay on the contribution, and a
+// caller looping the file through it. libsrt's ARQ recovers within the latency.
+func startLibsrtContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		return nil, nil, fmt.Errorf("ffmpeg (libsrt) not found")
+	}
+	lport, err := freeUDPPort()
+	if err != nil {
+		return nil, nil, err
+	}
+	lAddr := fmt.Sprintf("127.0.0.1:%d", lport)
+	// receiver: SRT listener -> recovered TS on stdout -> dst.
+	recv := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error",
+		"-i", fmt.Sprintf("srt://%s?mode=listener&latency=120&transtype=live", lAddr),
+		"-c", "copy", "-f", "mpegts", "-")
+	rout, err := recv.StdoutPipe()
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := recv.Start(); err != nil {
+		return nil, nil, fmt.Errorf("libsrt receiver: %w", err)
+	}
+	go func() { _, _ = io.Copy(dst, rout) }()
+	time.Sleep(800 * time.Millisecond) // let the listener bind
+
+	rl, err := irelay.New(eng, lAddr, nil) // impaired relay -> receiver
+	if err != nil {
+		killProc(recv)
+		return nil, nil, fmt.Errorf("libsrt relay: %w", err)
+	}
+	// sender: loop the file -> caller -> relay.
+	send := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-re",
+		"-stream_loop", "-1", "-i", ts, "-c", "copy", "-f", "mpegts",
+		fmt.Sprintf("srt://%s?mode=caller&latency=120&transtype=live", rl.Addr()))
+	if err := send.Start(); err != nil {
+		rl.Close()
+		killProc(recv)
+		return nil, nil, fmt.Errorf("libsrt sender: %w", err)
+	}
+	closer := func() { killProc(send); rl.Close(); killProc(recv) }
+	return srtContribRelay{rl}, closer, nil
 }
 
 // startMoQDelivery: the inverse topology — a CLEAN contribution (ts streamed
