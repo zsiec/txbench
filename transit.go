@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	igrade "github.com/zsiec/impair/grade"
 	ioracle "github.com/zsiec/impair/oracle"
 	irelay "github.com/zsiec/impair/relay"
 	ireport "github.com/zsiec/impair/report"
@@ -240,22 +241,24 @@ func runTransitCell(t transport, base scenario, profName string, sc iscn.Scenari
 		deliveryPct = 100 * float64(rx.delivered) / float64(sent)
 	}
 	in := ioracle.Input{
-		Lib:           t.name(),
-		Scenario:      profName,
-		LossInjected:  profName != "clean",
-		SentMsgs:      sent,
-		DeliveredMsgs: rx.delivered,
-		CorruptMsgs:   rx.corrupt,
-		RelayDropped:  st.Dropped,
-		Obs:           obsv,
-		Metrics: map[string]float64{
-			"sent":          float64(sent),
-			"delivered":     float64(rx.delivered),
-			"deliveryPct":   deliveryPct,
-			"relayDropped":  float64(st.Dropped),
-			"naks":          float64(obsv.NAKs),
-			"retransmitted": float64(obsv.Retransmitted),
-			"acks":          float64(obsv.ACKs),
+		Obs: obsv,
+		Input: igrade.Input{
+			Lib:           t.name(),
+			Scenario:      profName,
+			LossInjected:  profName != "clean",
+			SentMsgs:      sent,
+			DeliveredMsgs: rx.delivered,
+			CorruptMsgs:   rx.corrupt,
+			RelayDropped:  st.Dropped,
+			Metrics: map[string]float64{
+				"sent":          float64(sent),
+				"delivered":     float64(rx.delivered),
+				"deliveryPct":   deliveryPct,
+				"relayDropped":  float64(st.Dropped),
+				"naks":          float64(obsv.RetransReqs),
+				"retransmitted": float64(obsv.Retransmitted),
+				"acks":          float64(obsv.ACKs),
+			},
 		},
 	}
 	return ioracle.ResultFor(in)
@@ -321,19 +324,21 @@ func runTransitLibsrt(profName string, sc iscn.Scenario) ires.Result {
 	st := rl.Stats()
 
 	in := ioracle.Input{
-		Lib:          "libsrt",
-		Scenario:     profName,
-		LossInjected: profName != "clean",
-		Opaque:       true,
-		RelayDropped: st.Dropped,
-		Obs:          obsv,
-		Metrics: map[string]float64{
-			"relayDropped":  float64(st.Dropped),
-			"relayFwd":      float64(st.Forwarded),
-			"dataPackets":   float64(obsv.DataPackets),
-			"naks":          float64(obsv.NAKs),
-			"retransmitted": float64(obsv.Retransmitted),
-			"acks":          float64(obsv.ACKs),
+		Obs: obsv,
+		Input: igrade.Input{
+			Lib:          "libsrt",
+			Scenario:     profName,
+			LossInjected: profName != "clean",
+			Opaque:       true,
+			RelayDropped: st.Dropped,
+			Metrics: map[string]float64{
+				"relayDropped":  float64(st.Dropped),
+				"relayFwd":      float64(st.Forwarded),
+				"dataPackets":   float64(obsv.DataPackets),
+				"naks":          float64(obsv.RetransReqs),
+				"retransmitted": float64(obsv.Retransmitted),
+				"acks":          float64(obsv.ACKs),
+			},
 		},
 	}
 	return ioracle.ResultFor(in)

@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"time"
 
+	igrade "github.com/zsiec/impair/grade"
 	ireport "github.com/zsiec/impair/report"
 	ires "github.com/zsiec/impair/result"
 	iristoracle "github.com/zsiec/impair/ristoracle"
@@ -171,18 +172,20 @@ func runRistCell(lib, profName string, sc iscn.Scenario) ires.Result {
 		deliveryPct = 100 * float64(rx.delivered) / float64(sent)
 	}
 	in := iristoracle.Input{
-		Lib:           lib,
-		Scenario:      profName,
-		LossInjected:  profName != "clean",
-		SentMsgs:      sent,
-		DeliveredMsgs: rx.delivered,
-		CorruptMsgs:   rx.corrupt,
-		RelayDropped:  st.Dropped,
-		Obs:           obsv,
-		Metrics: map[string]float64{
-			"sent": float64(sent), "delivered": float64(rx.delivered), "deliveryPct": deliveryPct,
-			"relayDropped": float64(st.Dropped), "rtpPackets": float64(obsv.RTPPackets),
-			"rtcpPackets": float64(obsv.RTCPPackets), "retransmitted": float64(obsv.Retransmitted),
+		Obs: obsv,
+		Input: igrade.Input{
+			Lib:           lib,
+			Scenario:      profName,
+			LossInjected:  profName != "clean",
+			SentMsgs:      sent,
+			DeliveredMsgs: rx.delivered,
+			CorruptMsgs:   rx.corrupt,
+			RelayDropped:  st.Dropped,
+			Metrics: map[string]float64{
+				"sent": float64(sent), "delivered": float64(rx.delivered), "deliveryPct": deliveryPct,
+				"relayDropped": float64(st.Dropped), "rtpPackets": float64(obsv.DataPackets),
+				"rtcpPackets": float64(obsv.ControlPackets), "retransmitted": float64(obsv.Retransmitted),
+			},
 		},
 	}
 	return iristoracle.ResultFor(in)
@@ -419,23 +422,25 @@ func paceRist(write func([]byte) error) int {
 // so ARQ is judged from observed retransmits and the relay's drop ground-truth.
 func opaqueRistInput(lib, profName string, st iristrelay.Stats, obsv iristwire.Observation, fed int) iristoracle.Input {
 	return iristoracle.Input{
-		Lib:          lib,
-		Scenario:     profName,
-		LossInjected: profName != "clean",
-		Opaque:       true,
-		RelayDropped: st.Dropped,
-		Obs:          obsv,
-		Metrics: map[string]float64{
-			// "fedMsgs" = datagrams handed to the SUT input, NOT a transmission count
-			// (the librist UDP feed never errors on subprocess death, so this is ~always
-			// transitN); the real wire-side counts are rtpPackets / relayFwd.
-			"fedMsgs":       float64(fed),
-			"relayDropped":  float64(st.Dropped),
-			"relayFwd":      float64(st.Forwarded),
-			"rtpPackets":    float64(obsv.RTPPackets),
-			"rtcpPackets":   float64(obsv.RTCPPackets),
-			"naks":          float64(obsv.NACKs),
-			"retransmitted": float64(obsv.Retransmitted),
+		Obs: obsv,
+		Input: igrade.Input{
+			Lib:          lib,
+			Scenario:     profName,
+			LossInjected: profName != "clean",
+			Opaque:       true,
+			RelayDropped: st.Dropped,
+			Metrics: map[string]float64{
+				// "fedMsgs" = datagrams handed to the SUT input, NOT a transmission count
+				// (the librist UDP feed never errors on subprocess death, so this is ~always
+				// transitN); the real wire-side counts are rtpPackets / relayFwd.
+				"fedMsgs":       float64(fed),
+				"relayDropped":  float64(st.Dropped),
+				"relayFwd":      float64(st.Forwarded),
+				"rtpPackets":    float64(obsv.DataPackets),
+				"rtcpPackets":   float64(obsv.ControlPackets),
+				"naks":          float64(obsv.RetransReqs),
+				"retransmitted": float64(obsv.Retransmitted),
+			},
 		},
 	}
 }

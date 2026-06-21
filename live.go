@@ -350,7 +350,7 @@ func (s *liveSession) handleStats(w http.ResponseWriter, r *http.Request) {
 		"delivered":      s.delivered.Load(),
 		"relayForwarded": rl.Forwarded,
 		"relayDropped":   rl.Dropped,
-		"naks":           obs.NAKs,
+		"naks":           obs.RetransReqs,
 		"retransmits":    obs.Retransmitted,
 		"acks":           obs.ACKs,
 		"deliveryPct":    cur.DeliveryPct,
