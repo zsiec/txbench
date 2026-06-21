@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
+	"os"
 	"os/exec"
 	"time"
 
@@ -33,6 +35,8 @@ var liveImpls = []struct{ key, label, proto string }{
 	{"srtgo", "srtgo", "srt"},
 	{"libsrt", "libsrt", "srt"},
 	{"ristgo", "ristgo", "rist"},
+	{"librist", "librist", "rist"},
+	{"ristrust", "ristrust", "rist"},
 	{"prism", "Prism", "moq"},
 }
 
@@ -117,6 +121,10 @@ func startContribution(ctx context.Context, impl, ts string, dst io.Writer) (con
 	switch impl {
 	case "ristgo":
 		return startRistContribution(ctx, clean, ts, dst)
+	case "librist":
+		return startLibristContribution(ctx, clean, ts, dst)
+	case "ristrust":
+		return startRistrustContribution(ctx, clean, ts, dst)
 	case "libsrt":
 		return startLibsrtContribution(ctx, clean, ts, dst)
 	case "srtgo":
@@ -169,6 +177,157 @@ func startLibsrtContribution(ctx context.Context, eng *iengine.Engine, ts string
 	}
 	closer := func() { killProc(send); rl.Close(); killProc(recv) }
 	return srtContribRelay{rl}, closer, nil
+}
+
+// startLibristContribution drives the reference C libRIST (its ristsender/
+// ristreceiver CLI, RIST Simple) through the dual-port impair relay. The tools are
+// UDP-I/O: we stream the clip to the sender's UDP feed, and drain the receiver's
+// UDP output into dst (Prism's stdin). Its ARQ recovers the impaired contribution.
+func startLibristContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+	senderBin, recvBin, dylibDir := libristTools()
+	if senderBin == "" || recvBin == "" {
+		return nil, nil, fmt.Errorf("libRIST tools (ristsender/ristreceiver) not found; set RISTGO_LIBRIST_TOOLS")
+	}
+	env := append(os.Environ(), loaderEnv(dylibDir))
+	rport, err := freeEvenPort()
+	if err != nil {
+		return nil, nil, err
+	}
+	feedPort, err := freeUDPPort()
+	if err != nil {
+		return nil, nil, err
+	}
+	sinkPort, err := freeUDPPort()
+	if err != nil {
+		return nil, nil, err
+	}
+	recvAddr := fmt.Sprintf("127.0.0.1:%d", rport)
+
+	// drain the receiver's recovered UDP output -> dst (Prism stdin).
+	sink, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: sinkPort})
+	if err != nil {
+		return nil, nil, err
+	}
+	go copyUDPTo(sink, dst)
+
+	recv := exec.CommandContext(ctx, recvBin, "-p", "0", "-b", "200",
+		"-i", fmt.Sprintf("rist://@%s", recvAddr), "-o", fmt.Sprintf("udp://127.0.0.1:%d", sinkPort))
+	recv.Env = env
+	if err := recv.Start(); err != nil {
+		sink.Close()
+		return nil, nil, fmt.Errorf("librist receiver: %w", err)
+	}
+	if !waitUDPBound(rport, 5*time.Second) {
+		killProc(recv)
+		sink.Close()
+		return nil, nil, fmt.Errorf("librist receiver never bound %s", recvAddr)
+	}
+
+	rl, err := iristrelay.New(eng, recvAddr, nil) // impaired relay -> receiver
+	if err != nil {
+		killProc(recv)
+		sink.Close()
+		return nil, nil, fmt.Errorf("librist relay: %w", err)
+	}
+
+	send := exec.CommandContext(ctx, senderBin, "-p", "0", "-b", "200",
+		"-i", fmt.Sprintf("udp://@127.0.0.1:%d", feedPort), "-o", fmt.Sprintf("rist://%s", rl.RTPAddr()))
+	send.Env = env
+	if err := send.Start(); err != nil {
+		rl.Close()
+		killProc(recv)
+		sink.Close()
+		return nil, nil, fmt.Errorf("librist sender: %w", err)
+	}
+	if !waitUDPBound(feedPort, 5*time.Second) {
+		killProc(send)
+		rl.Close()
+		killProc(recv)
+		sink.Close()
+		return nil, nil, fmt.Errorf("librist sender never bound feed %d", feedPort)
+	}
+
+	feed, err := net.DialUDP("udp", nil, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: feedPort})
+	if err != nil {
+		killProc(send)
+		rl.Close()
+		killProc(recv)
+		sink.Close()
+		return nil, nil, err
+	}
+	go ristPushLoop(ctx, feed, ts, moqRateBytesPerSec)
+	closer := func() { killProc(send); killProc(recv); rl.Close(); feed.Close(); sink.Close() }
+	return ristContribRelay{rl}, closer, nil
+}
+
+// startRistrustContribution drives the Rust ristrust (its example sender/receiver,
+// RIST Simple) through the dual-port impair relay. Unlike libRIST these are
+// stdin/stdout: the sender reads the clip on stdin, the receiver writes the
+// recovered TS to stdout -> dst (Prism's stdin). Its ARQ recovers the contribution.
+func startRistrustContribution(ctx context.Context, eng *iengine.Engine, ts string, dst io.Writer) (contribRelay, func(), error) {
+	senderBin := ristrustExample("sender")
+	recvBin := ristrustExample("receiver")
+	if senderBin == "" || recvBin == "" {
+		return nil, nil, fmt.Errorf("ristrust examples not built; set RISTRUST_DIR or `cargo build --release --example sender --example receiver -p rist`")
+	}
+	rport, err := freeEvenPort()
+	if err != nil {
+		return nil, nil, err
+	}
+	recvAddr := fmt.Sprintf("127.0.0.1:%d", rport)
+
+	recv := exec.CommandContext(ctx, recvBin, fmt.Sprintf("rist://%s?buffer=200", recvAddr)) // RIST -> stdout
+	rout, err := recv.StdoutPipe()
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := recv.Start(); err != nil {
+		return nil, nil, fmt.Errorf("ristrust receiver: %w", err)
+	}
+	go func() { _, _ = io.Copy(dst, rout) }()
+	if !waitUDPBound(rport, 5*time.Second) {
+		killProc(recv)
+		return nil, nil, fmt.Errorf("ristrust receiver never bound %s", recvAddr)
+	}
+
+	rl, err := iristrelay.New(eng, recvAddr, nil) // impaired relay -> receiver
+	if err != nil {
+		killProc(recv)
+		return nil, nil, fmt.Errorf("ristrust relay: %w", err)
+	}
+
+	send := exec.CommandContext(ctx, senderBin, fmt.Sprintf("rist://%s?buffer=200", rl.RTPAddr())) // stdin -> RIST
+	sin, err := send.StdinPipe()
+	if err != nil {
+		rl.Close()
+		killProc(recv)
+		return nil, nil, err
+	}
+	if err := send.Start(); err != nil {
+		rl.Close()
+		killProc(recv)
+		return nil, nil, fmt.Errorf("ristrust sender: %w", err)
+	}
+	time.Sleep(300 * time.Millisecond) // let the caller establish before feeding
+	go ristPushLoop(ctx, sin, ts, moqRateBytesPerSec)
+	closer := func() { killProc(send); killProc(recv); rl.Close(); sin.Close() }
+	return ristContribRelay{rl}, closer, nil
+}
+
+// copyUDPTo drains a UDP socket's datagrams into w (a recovered-TS sink reader).
+func copyUDPTo(conn *net.UDPConn, w io.Writer) {
+	buf := make([]byte, 2048)
+	for {
+		n, _, err := conn.ReadFromUDP(buf)
+		if n > 0 {
+			if _, werr := w.Write(buf[:n]); werr != nil {
+				return
+			}
+		}
+		if err != nil {
+			return
+		}
+	}
 }
 
 // startMoQDelivery: the inverse topology — a CLEAN contribution (ts streamed
