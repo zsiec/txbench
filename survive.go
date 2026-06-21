@@ -55,7 +55,14 @@ func runSurvive(reps int) {
 				cell = append(cell, runOne(t, sc))
 				time.Sleep(250 * time.Millisecond)
 			}
-			fmt.Printf("%-8s | %-18s | %s\n", t.name(), sc.name, oneLine(medianResult(cell)))
+			res := medianResult(cell)
+			// Recovery overhead: repair symbols (Loom) or retransmits (SRT/RIST),
+			// as a fraction of the source packets sent — what recovery cost on the wire.
+			ovhd := 0.0
+			if res.sentMsgs > 0 {
+				ovhd = 100 * float64(res.ns.fecExtraSent+res.ns.retransmits) / float64(res.sentMsgs)
+			}
+			fmt.Printf("%-8s | %-18s | %s  ovhd=%4.0f%%\n", t.name(), sc.name, oneLine(res), ovhd)
 		}
 		fmt.Println()
 	}

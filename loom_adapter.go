@@ -6,12 +6,13 @@ import (
 	"github.com/zsiec/loom"
 )
 
-// Loom bench knobs: a fixed proactive code rate (repair per source symbol) and
-// generation size. Loom recovers from the code, not from retransmits, so these
-// set how much loss it survives in one shot.
+// Loom bench knobs: the FLOOR proactive code rate (the controller adapts the rate
+// up from here to match the measured loss) and the generation size. Loom recovers
+// from the code, not from retransmits.
 var (
-	loomRedundancy = 0.5
-	loomGenSize    = 16
+	loomRedundancy    = 0.15
+	loomGenSize       = 32
+	loomTargetFailure = 1e-3 // per-generation decode-failure target (the QoS knob)
 )
 
 type loomTransport struct{}
@@ -35,6 +36,7 @@ func loomConfig(s scenario) loom.Config {
 	c.SymbolSize = s.payload
 	c.GenSize = loomGenSize
 	c.Redundancy = loomRedundancy
+	c.TargetFailure = loomTargetFailure
 	if s.latency > 0 {
 		c.BufferMicros = s.latency.Microseconds()
 	}
